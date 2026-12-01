@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+!database/
+!database/queries/
+!database/queries/002_evaluate_forecast_predictions.sql

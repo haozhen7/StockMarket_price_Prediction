@@ -1,0 +1,85 @@
+x-app: &app
+  build: .
+  image: chartreview-app:local
+  user: "${CONTAINER_UID:-501}:${CONTAINER_GID:-20}"
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 30s
+  secrets:
+    - mysql_ca
+
+x-db-environment: &db-environment
+  DB_HOST: ${CONTAINER_DB_HOST:-host.docker.internal}
+  DB_PORT: ${DB_PORT:-3306}
+  DB_NAME: ${DB_NAME:-stockmarket}
+  DB_USER: ${DB_USER:-stock_app}
+  DB_PASSWORD: ${DB_PASSWORD:-}
+  DB_TLS_CA_FILE: /run/secrets/mysql_ca
+  DB_TLS_VERIFY_IDENTITY: ${DB_TLS_VERIFY_IDENTITY:-0}
+
+services:
+  api:
+    <<: *app
+    environment:
+      <<: *db-environment
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8765
+    ports:
+      - "127.0.0.1:${COMPOSE_APP_PORT:-8765}:8765"
+    volumes:
+      - type: bind
+        source: ./ml/.data
+        target: /app/ml/.data
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8765/api/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 10s
+      timeout: 7s
+      retries: 4
+      start_period: 5s
+
+  collector:
+    <<: *app
+    command: ["node", "backend/sync-toss.js", "--watch"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      <<: *db-environment
+      TOSS_CLIENT_ID: ${TOSS_CLIENT_ID:-}
+      TOSS_CLIENT_SECRET: ${TOSS_CLIENT_SECRET:-}
+      TOSS_POLL_SECONDS: ${TOSS_POLL_SECONDS:-60}
+    volumes:
+      - type: bind
+        source: ./ml/.data
+        target: /app/ml/.data
+        bind:
+          create_host_path: false
+
+  mysql:
+    profiles: [standalone-db]
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-stock_chart_review}
+      MYSQL_USER: ${MYSQL_USER:-stock_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  mysql_data:
+
+secrets:
+  mysql_ca:
+    file: ${DB_TLS_CA_PATH:-./database/.local/mysql-ca.pem}

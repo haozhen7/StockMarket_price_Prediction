@@ -1,0 +1,17 @@
+{
+  "name": "stock-chart-review",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env backend/server.js",
+    "forecasts:settle": "node --env-file-if-exists=.env backend/forecast-predictions.js",
+    "db:provision-nasdaq": "node --env-file=.env database/setup/provision-nasdaq-user.js",
+    "nasdaq:sync": "node --env-file-if-exists=.env backend/sync-nasdaq.js",
+    "toss:sync": "node --env-file-if-exists=.env backend/sync-toss.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.22.0"
+  }
+}

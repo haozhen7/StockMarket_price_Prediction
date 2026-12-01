@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fd">
+  <title>ChartReview · 주가 차트</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chart<span>Review</span></div>
+      <form class="search" id="search-form" role="search">
+        <span class="magnifier" aria-hidden="true"></span>
+        <input id="search" type="search" aria-label="종목 코드 또는 이름 검색" placeholder="종목 코드 또는 이름 검색" autocomplete="off" list="stock-suggestions">
+        <datalist id="stock-suggestions"></datalist>
+        <kbd aria-hidden="true">/</kbd>
+      </form>
+      <span class="data-status" id="data-status" role="status"><span></span><span id="data-status-label">DB 연결 중</span></span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="page-heading">
+      <div><h1>차트 대시보드</h1><p>종목을 선택하고 가격과 거래량을 살펴보세요.</p></div>
+      <nav class="evaluation-links" aria-label="예측 평가 이동">
+        <a href="#prediction-history">예측 기록</a><a href="#prediction-evaluation">성능 평가</a>
+      </nav>
+    </div>
+
+    <div class="dashboard">
+      <section class="card chart-card" aria-labelledby="stock-name">
+        <div class="stock-header">
+          <div class="stock-identity"><span class="symbol-icon" id="active-icon" aria-hidden="true">—</span><div><h2 id="stock-name" aria-live="polite">종목 선택</h2><p id="stock-meta"></p></div></div>
+          <div class="quote" id="quote"><strong id="last-price"></strong><span id="currency"></span><span id="change"></span></div>
+        </div>
+        <div class="chart-controls">
+          <div class="intervals" id="intervals" role="group" aria-label="차트 봉 종류">
+            <button type="button" data-interval="5m">5분봉</button>
+            <button type="button" data-interval="30m">30분봉</button>
+            <button type="button" data-interval="1d" aria-pressed="true">1일봉</button>
+            <button type="button" data-interval="1w">1주봉</button>
+            <button type="button" data-interval="1mo">1개월봉</button>
+          </div>
+          <label class="volume-toggle"><input id="volume-toggle" type="checkbox" checked>거래량</label>
+        </div>
+        <div class="indicator-toolbar" id="indicator-controls" role="group" aria-label="기술 지표 표시">
+          <span>지표</span>
+          <button type="button" data-indicator="bands" aria-pressed="true">볼린저 밴드</button>
+          <button type="button" data-indicator="rsi" aria-pressed="true" aria-controls="rsi-panel">RSI</button>
+          <button type="button" data-indicator="macd" aria-pressed="true" aria-controls="macd-panel">MACD</button>
+        </div>
+        <div class="chart-region" id="chart-region">
+          <div class="ohlc" id="ohlc" aria-label="선택한 봉의 가격"></div>
+          <canvas id="chart" role="img" aria-label="캔들과 거래량 차트" hidden></canvas>
+          <div class="empty-chart" id="empty-chart" role="status"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><strong id="chart-status">종목 정보를 불러오는 중</strong><p id="chart-message"></p></div>
+        </div>
+        <div class="bands-legend" id="bands-values" aria-label="선택한 봉의 볼린저 밴드 값" hidden></div>
+        <section class="indicator-panel" id="rsi-panel" aria-labelledby="rsi-title" hidden>
+          <div class="indicator-heading"><h3 id="rsi-title">RSI <span>14</span></h3><div class="indicator-values" id="rsi-values"></div></div>
+          <canvas id="rsi-chart" role="img" aria-label="RSI 선과 30, 70 기준선"></canvas>
+          <p class="indicator-empty" id="rsi-empty" hidden>RSI 계산에 필요한 과거 봉이 부족합니다. 최소 15개 봉이 필요합니다.</p>
+        </section>
+        <section class="indicator-panel" id="macd-panel" aria-labelledby="macd-title" hidden>
+          <div class="indicator-heading"><h3 id="macd-title">MACD <span>12 · 26 · 9</span></h3><div class="indicator-values" id="macd-values"></div></div>
+          <canvas id="macd-chart" role="img" aria-label="MACD선, 시그널선 및 히스토그램"></canvas>
+          <p class="indicator-empty" id="macd-empty" hidden>MACD선을 계산하려면 최소 26개 봉이 필요합니다.</p>
+        </section>
+        <div class="chart-footer">
+          <div class="ranges" id="ranges" role="group" aria-label="조회 기간">
+            <button type="button" data-range="22">1개월</button>
+            <button type="button" data-range="66" aria-pressed="true">3개월</button>
+            <button type="button" data-range="132">6개월</button>
+          </div>
+          <span id="chart-source">MySQL · 거래소 현지 시간</span>
+        </div>
+      </section>
+
+      <aside class="card forecast-card" aria-labelledby="forecast-heading">
+          <h2 id="forecast-heading">날짜별 방향 예측</h2>
+          <form id="forecast-form">
+            <label for="forecast-stock">종목</label>
+            <select id="forecast-stock" required><option value="">종목을 불러오는 중</option></select>
+            <label for="forecast-date">목표 거래일</label>
+            <input type="date" id="forecast-date" required disabled aria-describedby="forecast-range">
+            <p id="forecast-range" class="forecast-note">최대 30거래일 뒤까지 조회할 수 있습니다.</p>
+            <label class="forecast-option"><input type="checkbox" id="forecast-gru">GRU 실험 결과 보기</label>
+            <button type="submit" id="forecast-submit" disabled>상승·하락 확률 조회</button>
+          </form>
+          <p id="forecast-status" class="forecast-note" role="status" hidden></p>
+          <div id="forecast-result" class="forecast-result" aria-live="polite" hidden>
+            <p id="forecast-context"></p>
+            <div class="forecast-sides">
+              <div class="forecast-up"><span>상승 확률</span><strong id="forecast-up"></strong></div>
+              <div class="forecast-down"><span>하락 확률</span><strong id="forecast-down"></strong></div>
+            </div>
+            <div id="forecast-bar" class="forecast-bar" aria-hidden="true"></div>
+            <p id="forecast-anchor" class="forecast-note"></p>
+            <p id="forecast-method" class="forecast-note"></p>
+            <figure id="forecast-figure" class="forecast-figure" hidden>
+              <figcaption><strong>목표일까지의 가격 경로</strong><span id="forecast-latest" class="forecast-note"></span></figcaption>
+              <canvas id="forecast-chart" role="img" aria-label="실제 종가와 목표일까지의 참고 경로"></canvas>
+              <div class="forecast-chart-legend"><span class="forecast-real-key">실제 가격</span><span id="forecast-path-key" class="forecast-path-key">예상 경로</span></div>
+              <p id="forecast-path-note" class="forecast-note"></p>
+            </figure>
+            <p id="forecast-chart-empty" class="forecast-note" hidden>표시할 가격 기록이 없습니다.</p>
+          </div>
+      </aside>
+    </div>
+
+    <section class="card evaluation-card" id="prediction-history" aria-labelledby="prediction-history-title">
+      <div class="evaluation-heading">
+        <h2 id="prediction-history-title">예측 기록</h2>
+        <button type="button" class="evaluation-button" id="predictions-refresh">새로고침</button>
+      </div>
+      <p id="predictions-status" class="evaluation-note" role="status">예측 기록을 불러오는 중입니다.</p>
+      <div class="evaluation-table" id="predictions-table" role="region" aria-label="예측 기록 표" tabindex="0" hidden>
+        <table aria-labelledby="prediction-history-title">
+          <thead><tr>
+            <th scope="col">종목 / 조회 시각</th><th scope="col">목표 거래일</th><th scope="col">판정</th>
+            <th scope="col">실제 수익률</th><th scope="col">상승 확률</th><th scope="col">하락 확률</th>
+            <th scope="col">기준일</th><th scope="col">예측 방식</th>
+          </tr></thead>
+          <tbody id="predictions-rows"></tbody>
+        </table>
+      </div>
+      <nav class="evaluation-pages" id="predictions-pages" aria-label="예측 기록 페이지" hidden>
+        <button type="button" class="evaluation-button" id="predictions-previous">이전</button>
+        <span id="predictions-page" aria-live="polite"></span>
+        <button type="button" class="evaluation-button" id="predictions-next">다음</button>
+      </nav>
+    </section>
+
+    <section class="card evaluation-card" id="prediction-evaluation" aria-labelledby="prediction-evaluation-title">
+      <div class="evaluation-heading"><h2 id="prediction-evaluation-title">성능 평가</h2></div>
+      <section class="evaluation-section" aria-labelledby="live-evaluation-title">
+        <h3 id="live-evaluation-title">저장한 예측</h3>
+        <p class="evaluation-note">같은 종목·기준일·목표일·모델의 첫 예측을 집계합니다. 방향 점수는 보합을 제외하고 브라이어 점수는 낮을수록 좋습니다.</p>
+        <p id="evaluation-status" class="evaluation-note" role="status">성능을 불러오는 중입니다.</p>
+        <div class="evaluation-table" id="evaluation-table" role="region" aria-label="저장한 예측의 성능 표" tabindex="0" hidden>
+          <table aria-labelledby="live-evaluation-title">
+            <thead><tr>
+              <th scope="col">기준일 이후</th><th scope="col">예측 방식</th><th scope="col">기록 / 대기 / 보합</th>
+              <th scope="col">방향 표본</th><th scope="col">방향 정확도</th><th scope="col">브라이어 점수</th>
+              <th scope="col">목표 가격 평균 오차</th>
+            </tr></thead>
+            <tbody id="evaluation-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="evaluation-section" aria-labelledby="backtest-title">
+        <div class="evaluation-heading">
+          <h3 id="backtest-title">과거 구간 검증</h3>
+          <label class="evaluation-view" id="backtest-view" hidden>집계 기준
+            <select id="backtest-group">
+              <option value="overall">전체</option><option value="byHorizon">거래일 수</option>
+              <option value="bySymbol">종목</option><option value="byYear">기준일 연도</option>
+            </select>
+          </label>
+        </div>
+        <p id="backtest-status" class="evaluation-note" role="status">과거 검증 결과를 불러오는 중입니다.</p>
+        <div class="evaluation-table" id="backtest-table" role="region" aria-label="과거 구간 모델 비교 표" tabindex="0" hidden>
+          <table aria-labelledby="backtest-title">
+            <thead><tr>
+              <th scope="col">구분</th><th scope="col">방향 표본</th><th scope="col">과거 상승 빈도 정확도</th>
+              <th scope="col">GRU 정확도</th><th scope="col">과거 상승 빈도 브라이어</th><th scope="col">GRU 브라이어</th>
+            </tr></thead>
+            <tbody id="backtest-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
