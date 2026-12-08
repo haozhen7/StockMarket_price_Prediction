@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fd">
+  <title>ChartReview · 가상화폐</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/crypto.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner topbar-compact">
+      <div class="topbar-primary">
+        <a class="brand" href="/" aria-label="ChartReview 홈"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chart<span>Review</span></a>
+        <nav class="site-nav" data-site-menu aria-label="주 메뉴"></nav>
+      </div>
+      <div class="topbar-end">
+        <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-label="다크 모드" aria-checked="false"><span class="theme-toggle-icon" aria-hidden="true"></span><span class="theme-toggle-label" aria-hidden="true">라이트</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="workspace market-page">
+    <div class="page-heading"><div><h1 id="crypto-heading">가상화폐</h1><p>Coinbase · 달러 기준 · 전일 종가는 UTC 일봉 기준</p></div></div>
+    <div class="card market-loading" id="crypto-loading" role="status"><strong>로딩 중</strong></div>
+    <p class="evaluation-note" id="crypto-status" role="status" hidden></p>
+    <div class="evaluation-table crypto-market" id="crypto-table" role="region" aria-label="가상화폐 시세" tabindex="0" hidden>
+      <table aria-labelledby="crypto-heading">
+        <thead><tr><th scope="col">종목</th><th scope="col">현재가</th><th scope="col">전일 대비</th><th scope="col">시세 시각 (KST)</th></tr></thead>
+        <tbody id="crypto-quotes"></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

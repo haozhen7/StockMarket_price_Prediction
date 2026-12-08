@@ -2,9 +2,10 @@ export const indicatorSettings = {
   rsi: 14,
   macd: { fast: 12, slow: 26, signal: 9 },
   bands: { period: 20, deviations: 2 },
+  sma: [5, 10, 20, 50, 100, 200],
 };
 
-function movingAverage(values, period) {
+function exponentialMovingAverage(values, period) {
   let total = 0;
   let samples = 0;
   let average = null;
@@ -41,15 +42,25 @@ function relativeStrength(closes, period) {
   });
 }
 
+function simpleMovingAverage(closes, period) {
+  let sum = 0;
+  return closes.map((close, index) => {
+    sum += close;
+    if (index >= period) sum -= closes[index - period];
+    return index >= period - 1 ? sum / period : null;
+  });
+}
+
 // Prices must be finite and in chronological order for one symbol and interval.
-export function calculateIndicators(closes) {
+export function calculateIndicators(closes, { includeSma = false } = {}) {
   const rsi = relativeStrength(closes, indicatorSettings.rsi);
   const { fast, slow, signal } = indicatorSettings.macd;
   const { period, deviations } = indicatorSettings.bands;
-  const fastEma = movingAverage(closes, fast);
-  const slowEma = movingAverage(closes, slow);
+  const fastEma = exponentialMovingAverage(closes, fast);
+  const slowEma = exponentialMovingAverage(closes, slow);
   const macd = slowEma.map((value, index) => value === null ? null : fastEma[index] - value);
-  const signalLine = movingAverage(macd, signal);
+  const signalLine = exponentialMovingAverage(macd, signal);
+  const averages = includeSma ? indicatorSettings.sma.map((period) => [period, simpleMovingAverage(closes, period)]) : null;
 
   return closes.map((close, index) => {
     let bands = null;
@@ -66,6 +77,7 @@ export function calculateIndicators(closes) {
       signal: signalLine[index],
       histogram: signalLine[index] === null ? null : macd[index] - signalLine[index],
       bands,
+      ...(averages ? { sma: Object.fromEntries(averages.map(([period, values]) => [period, values[index]])) } : {}),
     };
   });
 }

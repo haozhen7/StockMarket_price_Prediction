@@ -16,7 +16,7 @@ export async function createForecastCache() {
   return async (stock, client) => {
     const key = `${stock.exchange}:${stock.symbol}`;
     const today = sessionDate(Date.now(), stock.exchange);
-    if (cache[key]?.checkedDate === today) return;
+    if (cache[key]?.checkedDate === today) return false;
     const bars = await client.candles(stock, '1d', 360, { adjusted: true });
     const finalized = bars.map(({ start, close }) => ({ date: sessionDate(start, stock.exchange), close }))
       .filter(({ date }) => date < today);
@@ -26,5 +26,6 @@ export async function createForecastCache() {
     await writeFile(temporary, JSON.stringify(next), { mode: 0o600 });
     await rename(temporary, destination);
     cache = next;
+    return true;
   };
 }

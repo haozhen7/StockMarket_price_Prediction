@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { nextDayModelFiles } from './forecast.js';
 
 const summarySql = new URL('../database/queries/002_evaluate_forecast_predictions.sql', import.meta.url);
 const data = new URL('../ml/.data/', import.meta.url);
@@ -14,7 +15,8 @@ export async function listPredictions(database, before) {
   const [rows] = await database.execute(`
     SELECT CAST(p.id AS CHAR) AS id, s.exchange, s.symbol, s.name, p.anchor_date, p.target_date,
       p.trading_days, p.model_method, p.model_version, p.gru_weight, p.probability_up,
-      p.probability_down, p.actual_direction, p.actual_return, p.issued_at_utc
+      p.probability_down, p.actual_direction, p.actual_return, p.issued_at_utc,
+      p.projected_target_price, p.actual_target_close
     FROM forecast_predictions AS p JOIN stocks AS s ON s.id = p.stock_id
     ${before === null ? '' : 'WHERE p.id < CAST(? AS UNSIGNED)'}
     ORDER BY p.id DESC LIMIT ?
@@ -25,6 +27,7 @@ export async function listPredictions(database, before) {
     targetDate: row.target_date, tradingDays: row.trading_days, modelMethod: row.model_method,
     modelVersion: row.model_version, gruWeight: Number(row.gru_weight), probabilityUp: Number(row.probability_up),
     probabilityDown: Number(row.probability_down), actualDirection: row.actual_direction, actualReturn: numberOrNull(row.actual_return),
+    projectedTargetPrice: numberOrNull(row.projected_target_price), actualTargetClose: numberOrNull(row.actual_target_close),
   }));
   return { records, nextBefore: rows.length > pageSize ? records.at(-1).id : null };
 }
@@ -50,4 +53,22 @@ export async function historicalEvaluation() {
     if (error.code !== 'ENOENT') throw error;
   }
   return null;
+}
+
+export async function nextDayEvaluation() {
+  const reports = await Promise.all(Object.entries(nextDayModelFiles).map(async ([architecture, file]) => {
+    try {
+      const { version, report } = await readJson(file);
+      return {
+        architecture, version, sourceAsOf: report.sourceAsOf, testStart: report.testStart, testEnd: report.testEnd,
+        directionCount: report.test.count, priceCount: report.sampleCount,
+        accuracy: report.test.accuracy, closeMae: report.mae.close,
+        baselineAccuracy: report.baseline.accuracy, baselineCloseMae: report.baseline.closeMae,
+      };
+    } catch (error) {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    }
+  }));
+  return reports.filter(Boolean);
 }

@@ -15,7 +15,8 @@ export async function recordForecast(database, stockId, issuedAt, forecast) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `, [stockId, sqlTime(issuedAt), forecast.anchorDate, forecast.anchorClose, forecast.date,
     forecast.tradingDays, (probabilityUp / 1e10).toFixed(10), ((1e10 - probabilityUp) / 1e10).toFixed(10),
-    model.version, model.method, model.gruWeight, forecast.stale, forecast.chart.projected.at(-1)?.price ?? null]);
+    model.version, model.method, model.gruWeight, forecast.stale,
+    forecast.chart.candle?.close ?? forecast.chart.projected.at(-1)?.price ?? null]);
   return result.insertId;
 }
 
@@ -32,6 +33,30 @@ async function rawTargetClose(database, prediction, now) {
   return Number(matching?.close_price);
 }
 
+export function settlementInputs(database, cache, now) {
+  const adjustedBySymbol = new Map();
+  const rawByTarget = new Map();
+  return async (prediction) => {
+    if (prediction.target_date >= sessionDate(now, prediction.exchange)) return { reason: 'TARGET_DATE_NOT_FINAL' };
+    const key = `${prediction.exchange}:${prediction.symbol}`;
+    if (!adjustedBySymbol.has(key)) {
+      adjustedBySymbol.set(key, new Map(cache[key]?.bars.map(({ date, close }) => [date, close])));
+    }
+    const adjusted = adjustedBySymbol.get(key);
+    // Use the same adjusted price series for both dates, including after a split.
+    const anchor = adjusted.get(prediction.anchor_date);
+    const target = adjusted.get(prediction.target_date);
+    if (!(anchor > 0)) return { reason: 'MISSING_ADJUSTED_ANCHOR' };
+    if (!(target > 0)) return { reason: 'MISSING_ADJUSTED_TARGET' };
+
+    const rawKey = `${key}:${prediction.target_date}`;
+    if (!rawByTarget.has(rawKey)) rawByTarget.set(rawKey, await rawTargetClose(database, prediction, now));
+    const raw = rawByTarget.get(rawKey);
+    if (!(raw > 0)) return { reason: 'MISSING_RAW_TARGET' };
+    return { anchor, target, raw };
+  };
+}
+
 export async function settlePredictions(database, now = Date.now()) {
   const [pending] = await database.execute(`
     SELECT p.id, p.stock_id, p.anchor_date, p.target_date, s.exchange, s.symbol
@@ -42,25 +67,11 @@ export async function settlePredictions(database, now = Date.now()) {
   const due = pending.filter((row) => row.target_date < sessionDate(now, row.exchange));
   if (!due.length) return 0;
 
-  const cache = await readForecastCache();
-  const adjustedBySymbol = new Map();
-  const rawByTarget = new Map();
+  const lookup = settlementInputs(database, await readForecastCache(), now);
   let settled = 0;
   for (const prediction of due) {
-    const key = `${prediction.exchange}:${prediction.symbol}`;
-    if (!adjustedBySymbol.has(key)) {
-      adjustedBySymbol.set(key, new Map(cache[key]?.bars.map(({ date, close }) => [date, close])));
-    }
-    const adjusted = adjustedBySymbol.get(key);
-    // Use the same adjusted price series for both dates, including after a split.
-    const anchor = adjusted.get(prediction.anchor_date);
-    const target = adjusted.get(prediction.target_date);
-    if (!(anchor > 0 && target > 0)) continue;
-
-    const rawKey = `${key}:${prediction.target_date}`;
-    if (!rawByTarget.has(rawKey)) rawByTarget.set(rawKey, await rawTargetClose(database, prediction, now));
-    const raw = rawByTarget.get(rawKey);
-    if (!(raw > 0)) continue;
+    const { anchor, target, raw, reason } = await lookup(prediction);
+    if (reason) continue;
 
     const direction = target === anchor ? 'FLAT' : target > anchor ? 'UP' : 'DOWN';
     const [result] = await database.execute(`

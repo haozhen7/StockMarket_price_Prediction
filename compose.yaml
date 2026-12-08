@@ -24,9 +24,13 @@ services:
       <<: *db-environment
       APP_HOST: 0.0.0.0
       APP_PORT: 8765
+      COLLECTOR_URL: http://collector:8770
+      NEWS_POLL_SECONDS: ${NEWS_POLL_SECONDS:-60}
+      NEWS_YONHAP_ENABLED: ${NEWS_YONHAP_ENABLED:-1}
     ports:
       - "127.0.0.1:${COMPOSE_APP_PORT:-8765}:8765"
     volumes:
+      - news_data:/app/.news-data
       - type: bind
         source: ./ml/.data
         target: /app/ml/.data
@@ -48,6 +52,7 @@ services:
         condition: service_healthy
     environment:
       <<: *db-environment
+      COLLECTOR_HOST: 0.0.0.0
       TOSS_CLIENT_ID: ${TOSS_CLIENT_ID:-}
       TOSS_CLIENT_SECRET: ${TOSS_CLIENT_SECRET:-}
       TOSS_POLL_SECONDS: ${TOSS_POLL_SECONDS:-60}
@@ -79,6 +84,7 @@ services:
 
 volumes:
   mysql_data:
+  news_data:
 
 secrets:
   mysql_ca:

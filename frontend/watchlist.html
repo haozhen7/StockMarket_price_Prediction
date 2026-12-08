@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fd">
+  <title>ChartReview · 관심종목</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/site-shell.js" type="module"></script>
+  <script src="/watchlist.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner topbar-compact">
+      <div class="topbar-primary">
+        <a class="brand" href="/" aria-label="ChartReview 홈"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chart<span>Review</span></a>
+        <nav class="site-nav" data-site-menu aria-label="주 메뉴"></nav>
+      </div>
+      <div class="topbar-end">
+        <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-label="다크 모드" aria-checked="false"><span class="theme-toggle-icon" aria-hidden="true"></span><span class="theme-toggle-label" aria-hidden="true">라이트</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="workspace market-page">
+    <div class="page-heading"><h1>관심종목</h1></div>
+    <div class="search-shell watchlist-search" id="search-shell">
+      <form class="search" id="search-form" role="search">
+        <span class="magnifier" aria-hidden="true"></span>
+        <input id="search" type="search" role="combobox" aria-label="관심종목 추가" placeholder="종목명이나 코드를 검색해 추가" autocomplete="off" maxlength="80" aria-expanded="false" aria-autocomplete="list" aria-controls="stock-suggestions">
+      </form>
+      <div class="search-menu" id="search-menu" hidden>
+        <p id="search-status" role="status" hidden></p>
+        <ul id="stock-suggestions" role="listbox" aria-label="종목 검색 결과"></ul>
+      </div>
+    </div>
+    <p class="evaluation-note" id="watchlist-status" role="status" hidden></p>
+    <ul class="card watchlist" id="watchlist" aria-label="저장된 관심종목" hidden></ul>
+  </main>
+</body>
+</html>

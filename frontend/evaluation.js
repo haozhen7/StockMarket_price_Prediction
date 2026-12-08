@@ -1,5 +1,8 @@
+import { formatStockPrice, onStockCurrencyChange, stockDisplayCurrency } from './stock-currency.js';
+
 const count = new Intl.NumberFormat('ko-KR');
 const percent = new Intl.NumberFormat('ko-KR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signedReturn = new Intl.NumberFormat('ko-KR', {
   style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
 });
@@ -36,6 +39,70 @@ function row(heading, cells, detail) {
 function methodName({ modelMethod, modelVersion, gruWeight }) {
   const weight = gruWeight > 0 && gruWeight < 1 ? ` · GRU ${percent.format(gruWeight)}` : '';
   return `${modelMethod}${weight} · ${modelVersion}`;
+}
+
+function renderBars(id, entries, maximum, format) {
+  const rows = entries.map(({ label, value, tone, missing }) => {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    const amount = document.createElement('strong');
+    const track = document.createElement('span');
+    const fill = document.createElement('span');
+    const available = Number.isFinite(value);
+    name.textContent = label;
+    amount.textContent = available ? format(value) : missing ?? '—';
+    track.className = 'metric-track';
+    track.setAttribute('aria-hidden', 'true');
+    track.hidden = !available;
+    fill.className = 'metric-fill';
+    if (tone) fill.dataset.tone = tone;
+    fill.style.setProperty('--bar-width', `${available && maximum > 0 ? 100 * value / maximum : 0}%`);
+    track.append(fill);
+    item.append(name, amount, track);
+    return item;
+  });
+  byId(id).replaceChildren(...rows);
+}
+
+function showPriceComparison(record) {
+  const { projectedTargetPrice, actualTargetClose, actualDirection, exchange } = record;
+  const currency = exchange === 'KRX' ? 'KRW' : 'USD';
+  const suffix = stockDisplayCurrency(currency) === 'KRW' ? '원' : ' USD';
+  const format = (price) => `${formatStockPrice(price, currency)}${suffix}`;
+  renderBars('prediction-price-bars', [
+    { label: '예상 종가', value: projectedTargetPrice, missing: '저장된 가격 없음' },
+    { label: '실제 종가', value: actualTargetClose, tone: 'secondary',
+      missing: actualDirection ? '저장된 가격 없음' : '확정 대기' },
+  ], Math.max(projectedTargetPrice ?? 0, actualTargetClose ?? 0), format);
+}
+
+function showNextDayTests(reports) {
+  const plots = byId('next-day-test-plots');
+  plots.hidden = !reports.length;
+  if (!reports.length) {
+    writeStatus('next-day-test-status', '다음 거래일 모델의 테스트 결과가 아직 없습니다.');
+    return;
+  }
+
+  const first = reports[0];
+  const sharedTest = reports.every((report) => ['sourceAsOf', 'testStart', 'testEnd', 'directionCount', 'priceCount',
+    'baselineAccuracy', 'baselineCloseMae'].every((field) => report[field] === first[field]));
+  const modelBars = (field, baselineField, baselineLabel) => {
+    const entries = reports.flatMap((report) => {
+      const label = report.architecture.toUpperCase();
+      const model = { label, value: report[field], tone: report.architecture === 'gru' ? 'secondary' : undefined };
+      return sharedTest ? [model] : [model, { label: `${label} 기준선`, value: report[baselineField], tone: 'baseline' }];
+    });
+    if (sharedTest) entries.push({ label: baselineLabel, value: first[baselineField], tone: 'baseline' });
+    return entries;
+  };
+  const describe = ({ testStart, testEnd, directionCount, priceCount }) =>
+    `${testStart} ~ ${testEnd} · 방향 ${count.format(directionCount)}건 · 종가 ${count.format(priceCount)}건`;
+  const scope = sharedTest ? describe(first) : reports.map((report) => `${report.architecture.toUpperCase()} ${describe(report)}`).join(' / ');
+  writeStatus('next-day-test-status', `${scope}. 기준선은 방향에서 항상 상승, 가격에서 기준일 종가를 사용합니다.`);
+  renderBars('next-day-accuracy-bars', modelBars('accuracy', 'baselineAccuracy', '기준선 · 항상 상승'), 1, score);
+  const errors = modelBars('closeMae', 'baselineCloseMae', '기준선 · 기준일 종가');
+  renderBars('next-day-mae-bars', errors, Math.max(...errors.map(({ value }) => value)), (value) => `${decimal.format(value * 100)}%p`);
 }
 
 function showPredictions(records) {
@@ -88,9 +155,25 @@ export function startForecastEvaluation(getJson) {
   let predictionsRequest;
   let summaryRequest;
   let report;
+  let records = [];
   const previous = byId('predictions-previous');
   const next = byId('predictions-next');
   const grouping = byId('backtest-group');
+  const priceRecord = byId('prediction-price-record');
+
+  function updatePricePlot() {
+    const selected = priceRecord.value;
+    priceRecord.replaceChildren(...records.map(({ symbol, targetDate, modelMethod, issuedAt, id }) => new Option(
+      `${symbol} · ${targetDate} · ${modelMethod} · ${issuedTime.format(new Date(issuedAt))}`, id,
+    )));
+    const record = records.find(({ id }) => id === selected) ??
+      records.find(({ projectedTargetPrice, actualTargetClose }) => projectedTargetPrice !== null && actualTargetClose !== null) ?? records[0];
+    byId('prediction-price-plot').hidden = !record;
+    if (record) {
+      priceRecord.value = record.id;
+      showPriceComparison(record);
+    }
+  }
 
   async function loadPredictions(targetPage) {
     predictionsRequest?.abort();
@@ -103,7 +186,9 @@ export function startForecastEvaluation(getJson) {
       if (request !== predictionsRequest) return;
       page = targetPage;
       nextBefore = result.nextBefore;
-      showPredictions(result.records);
+      records = result.records;
+      showPredictions(records);
+      updatePricePlot();
       previous.disabled = page === 0;
       next.disabled = nextBefore === null;
       byId('predictions-page').textContent = `${page + 1} 페이지`;
@@ -143,6 +228,15 @@ export function startForecastEvaluation(getJson) {
     }
   }
 
+  async function loadNextDayTests() {
+    try {
+      const { reports } = await getJson('/api/forecast-next-day-evaluation');
+      showNextDayTests(reports);
+    } catch {
+      writeStatus('next-day-test-status', '다음 거래일 모델의 테스트 결과를 불러오지 못했습니다.', true);
+    }
+  }
+
   function refreshLive(fromNewest = false) {
     loadPredictions(fromNewest ? 0 : page);
     loadSummary();
@@ -154,13 +248,21 @@ export function startForecastEvaluation(getJson) {
     cursors[page + 1] = nextBefore;
     loadPredictions(page + 1);
   });
+  function showSelectedPriceComparison() {
+    const record = records.find(({ id }) => id === priceRecord.value);
+    if (record) showPriceComparison(record);
+  }
+  priceRecord.addEventListener('change', showSelectedPriceComparison);
+  onStockCurrencyChange(showSelectedPriceComparison);
   grouping.addEventListener('change', () => { if (report) showBacktest(report, grouping.value); });
   byId('predictions-refresh').addEventListener('click', () => {
     refreshLive(true);
     loadBacktest();
+    loadNextDayTests();
   });
   setInterval(() => { if (!document.hidden) refreshLive(); }, 60_000);
   refreshLive();
   loadBacktest();
+  loadNextDayTests();
   return () => refreshLive(true);
 }

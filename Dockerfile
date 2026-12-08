@@ -11,6 +11,7 @@ COPY frontend/ ./frontend/
 COPY database/queries/002_evaluate_forecast_predictions.sql ./database/queries/
 
 RUN mkdir -p /app/ml/.data && chown node:node /app/ml/.data
+RUN install -d -m 1777 /app/.news-data
 
 USER node
 EXPOSE 8765

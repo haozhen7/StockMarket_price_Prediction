@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fd">
+  <title>ChartReview · 시장 홈</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/home.css">
+  <script src="/home.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-primary">
+        <a class="brand" href="/" aria-label="ChartReview 홈"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chart<span>Review</span></a>
+        <nav class="site-nav" data-site-menu aria-label="주 메뉴"></nav>
+      </div>
+      <div class="search-shell" id="search-shell">
+        <form class="search" id="search-form" role="search">
+          <span class="magnifier" aria-hidden="true"></span>
+          <input id="search" type="search" role="combobox" aria-label="종목 코드 또는 이름 검색" placeholder="종목 코드 또는 이름 검색" autocomplete="off" maxlength="80" aria-expanded="false" aria-autocomplete="list" aria-controls="stock-suggestions">
+          <kbd aria-hidden="true">/</kbd>
+        </form>
+        <div class="search-menu" id="search-menu" hidden>
+          <p id="search-status" role="status" hidden></p>
+          <ul id="stock-suggestions" role="listbox" aria-label="종목 검색 결과"></ul>
+        </div>
+      </div>
+      <div class="topbar-end">
+        <div class="topbar-actions">
+          <button type="button" class="stock-currency-switch" id="stock-currency" role="switch" aria-label="미국 종목 원화 표시" aria-checked="false" disabled><span>$</span><span>/</span><span>원</span></button>
+          <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-label="다크 모드" aria-checked="false"><span class="theme-toggle-icon" aria-hidden="true"></span><span class="theme-toggle-label" aria-hidden="true">라이트</span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace home-workspace">
+    <section aria-labelledby="news-heading" class="news-section">
+      <div class="home-section-heading">
+        <h1 id="news-heading">시장 뉴스</h1>
+        <div class="news-filters" id="news-filters" role="group" aria-label="뉴스 분류">
+          <button type="button" data-category="all" aria-pressed="true">전체</button>
+          <button type="button" data-category="domestic" aria-pressed="false">국내 뉴스</button>
+          <button type="button" data-category="international" aria-pressed="false">해외 뉴스</button>
+          <button type="button" data-category="market" aria-pressed="false">주식시장</button>
+          <button type="button" data-category="macro" aria-pressed="false">매크로</button>
+        </div>
+      </div>
+      <p class="home-note" id="news-status" role="status">최신 뉴스를 불러오는 중입니다.</p>
+      <div class="news-panel card" id="news-panel" hidden></div>
+      <div class="news-footer">
+        <span class="news-position" id="news-position" hidden></span>
+        <a class="news-more" id="news-more" href="/news">뉴스 더보기</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="volume-heading" class="volume-section">
+      <div class="home-section-heading"><h2 id="volume-heading">실시간 거래량 상위</h2><p class="home-note">정규장 누적 거래량 · 완료된 1분봉 기준</p></div>
+      <div class="home-markets">
+        <section class="card market-card" id="market-KR" aria-labelledby="market-kr-heading">
+          <header class="market-header"><h3 id="market-kr-heading">국내 시장</h3><p class="home-note market-date"></p></header>
+          <p class="home-note market-message" role="status">거래량을 불러오는 중입니다.</p>
+          <ol class="market-list" aria-label="국내 거래량 순위" hidden></ol>
+          <footer class="home-note market-scope" hidden></footer>
+        </section>
+        <section class="card market-card" id="market-US" aria-labelledby="market-us-heading">
+          <header class="market-header"><h3 id="market-us-heading">미국 시장</h3><p class="home-note market-date"></p></header>
+          <p class="home-note market-message" role="status">거래량을 불러오는 중입니다.</p>
+          <ol class="market-list" aria-label="미국 거래량 순위" hidden></ol>
+          <footer class="home-note market-scope" hidden></footer>
+        </section>
+      </div>
+    </section>
+
+    <section class="home-watchlist" aria-labelledby="home-watchlist-title">
+      <div class="home-section-heading">
+        <h2 id="home-watchlist-title">관심종목</h2>
+        <div class="watchlist-actions">
+          <span class="home-note watchlist-live-status" id="home-watchlist-live" role="status" hidden></span>
+          <a class="watchlist-manage" href="/watchlist">관심종목 관리</a>
+        </div>
+      </div>
+      <div class="card watchlist-card">
+        <p class="home-note watchlist-status" id="home-watchlist-status" role="status">차트에서 ☆를 누르면 여기에 종목이 표시됩니다.</p>
+        <div class="watchlist-scroll" id="home-watchlist-table" role="region" aria-label="관심종목 시세" tabindex="0" hidden>
+          <table class="watchlist-quotes" aria-labelledby="home-watchlist-title">
+            <thead><tr><th scope="col">종목</th><th scope="col">현재가</th><th scope="col">전일 대비</th><th scope="col">최근 확정 종가</th></tr></thead>
+            <tbody id="home-watchlist-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="macro-section" aria-labelledby="macro-heading">
+      <div class="home-section-heading">
+        <h2 id="macro-heading">주요 시장 지표</h2>
+        <p class="home-note" id="macro-status">5초마다 확인 · 전일 종가 대비</p>
+      </div>
+      <div class="macro-grid">
+        <article class="card macro-card" id="macro-treasury" aria-labelledby="treasury-title">
+          <header class="heading-with-help">
+            <h3 id="treasury-title">미국 10년물 국채금리</h3>
+            <button type="button" class="section-help-button" aria-label="미국 10년물 국채금리 설명" aria-expanded="false" aria-controls="treasury-help">?</button>
+          </header>
+          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
+          <p class="home-note macro-baseline" hidden></p>
+          <p class="home-note macro-time">시세를 불러오는 중입니다.</p>
+          <p class="section-help" id="treasury-help" hidden>미국 정부가 발행한 10년 만기 국채의 수익률입니다. 금리가 오르면 기업의 자금조달 비용이 늘고 미래 이익의 현재 가치가 낮아져 성장주에 부담이 될 수 있습니다. 1bp는 0.01%p입니다.</p>
+        </article>
+        <article class="card macro-card" id="macro-dollar" aria-labelledby="dollar-title">
+          <header class="heading-with-help">
+            <h3 id="dollar-title">달러인덱스 (DXY)</h3>
+            <button type="button" class="section-help-button" aria-label="달러인덱스 설명" aria-expanded="false" aria-controls="dollar-help">?</button>
+          </header>
+          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
+          <p class="home-note macro-baseline" hidden></p>
+          <p class="home-note macro-time">시세를 불러오는 중입니다.</p>
+          <p class="section-help" id="dollar-help" hidden>유로와 엔 등 주요 6개 통화 대비 미국 달러의 가치를 보여주는 지수입니다. 달러가 강해지면 해외에서 번 이익을 달러로 환산할 때 금액이 줄어들어 일부 미국 기업 실적에 부담이 될 수 있습니다.</p>
+        </article>
+        <article class="card macro-card" id="macro-fear-greed" aria-labelledby="fear-greed-title">
+          <header class="heading-with-help">
+            <h3 id="fear-greed-title">공포·탐욕 지수</h3>
+            <button type="button" class="section-help-button" aria-label="공포·탐욕 지수 설명" aria-expanded="false" aria-controls="fear-greed-help">?</button>
+          </header>
+          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span><span class="macro-sentiment" hidden></span></div>
+          <p class="home-note macro-baseline" hidden></p>
+          <p class="home-note macro-time">지수를 불러오는 중입니다.</p>
+          <p class="section-help" id="fear-greed-help" hidden>CNN이 주가 흐름과 변동성 등 7개 지표로 미국 증시의 투자 심리를 계산합니다. 0에 가까울수록 공포, 100에 가까울수록 탐욕이 강해 주식시장 참여자들의 위험 선호를 가늠하는 데 쓰입니다.</p>
+        </article>
+        <article class="card macro-card" id="macro-bitcoin" aria-labelledby="bitcoin-title">
+          <header class="heading-with-help">
+            <h3 id="bitcoin-title">비트코인 (BTC)</h3>
+            <button type="button" class="section-help-button" aria-label="비트코인 설명" aria-expanded="false" aria-controls="bitcoin-help">?</button>
+          </header>
+          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
+          <p class="home-note macro-baseline" hidden></p>
+          <p class="home-note macro-time">시세를 불러오는 중입니다.</p>
+          <p class="section-help" id="bitcoin-help" hidden>24시간 거래되는 디지털 자산입니다. 투자자의 위험 선호가 바뀔 때 기술주와 함께 움직이기도 합니다. 규제나 거래소 이슈로 주식시장과 다른 방향으로 움직일 수도 있습니다.</p>
+        </article>
+        <article class="card macro-card" id="macro-usd-krw" aria-labelledby="usd-krw-title">
+          <header class="heading-with-help"><h3 id="usd-krw-title">원·달러 환율</h3></header>
+          <div class="macro-quote"><strong>—</strong></div>
+          <p class="home-note">1달러 기준 · 미국 종목 표시 환산에 사용</p>
+          <p class="home-note macro-time">환율을 불러오는 중입니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="flow-section" aria-labelledby="flow-heading">
+      <div class="home-section-heading">
+        <h2 id="flow-heading">국내장 당일 수급</h2>
+        <p class="home-note" id="flow-unit">순매수 금액 · 억원</p>
+      </div>
+      <div class="card flow-card">
+        <p class="home-note" id="flow-status" role="status">투자자별 수급을 불러오는 중입니다.</p>
+        <table id="flow-table" aria-labelledby="flow-heading" aria-describedby="flow-unit" hidden>
+          <thead><tr><th scope="col">시장</th><th scope="col">외국인</th><th scope="col">개인</th><th scope="col">기관</th><th scope="col">집계 시각</th></tr></thead>
+          <tbody id="flow-rows"></tbody>
+        </table>
+        <footer class="home-note flow-source"><time id="flow-date" hidden></time><span>토스증권 · 한국시간 · 장중 잠정치</span></footer>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

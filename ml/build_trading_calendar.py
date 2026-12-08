@@ -12,7 +12,7 @@ calendars = {}
 for market, calendar_name in [('KRX', 'XKRX'), ('US', 'XNYS')]:
     cal = xcals.get_calendar(calendar_name, start=start, end=end)
     calendars[market] = [
-        {'date': date.strftime('%Y-%m-%d'), 'close': row['close'].isoformat()}
+        {'date': date.strftime('%Y-%m-%d'), 'open': row['open'].isoformat(), 'close': row['close'].isoformat()}
         for date, row in cal.schedule.iterrows()
     ]
 directory.mkdir(parents=True, exist_ok=True)
