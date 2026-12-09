@@ -36,23 +36,32 @@ function median(values) {
   return values.length % 2 ? values[index] : (values[index - 1] + values[index]) / 2;
 }
 
-export function estimateCandlePath(history, recentBars, steps, probabilityUp) {
-  const lookback = 7;
-  const recent = recentVolatilityWindow(recentBars, lookback);
-  if (!recent || steps < 1) return null;
-  const rising = [], falling = [], candidates = [];
+function summarizeHorizon(history, steps) {
+  const rising = [], falling = [], moves = [];
   for (let i = 0; i + steps < history.length; i++) {
     const change = history[i + steps].close / history[i].close - 1;
     if (!Number.isFinite(change) || change <= -1 || change === 0) continue;
     (change > 0 ? rising : falling).push(change);
-    if (i >= lookback) candidates.push({ index: i, change });
+    moves.push({ index: i, change });
   }
-  if (rising.length < 5 || falling.length < 5) return null;
-  const targetChange = probabilityUp * median(rising) + (1 - probabilityUp) * median(falling);
+  return { moves, returns: {
+    up: rising.length >= 5 ? median(rising) : null,
+    down: falling.length >= 5 ? median(falling) : null,
+  } };
+}
+
+export function estimateCandlePath(history, recentBars, steps, probabilityUp, sample) {
+  const lookback = 7;
+  const recent = recentVolatilityWindow(recentBars, lookback);
+  if (!recent || steps < 1) return null;
+  const { moves, returns: { up, down } } = sample ?? summarizeHorizon(history, steps);
+  if (up === null || down === null) return null;
+  const targetChange = probabilityUp * up + (1 - probabilityUp) * down;
   const targetLogReturn = Math.log1p(targetChange);
 
   let best = null;
-  for (const { index, change } of candidates) {
+  for (const { index, change } of moves) {
+    if (index < lookback) continue;
     const previous = recentVolatilityWindow(history.slice(index - lookback, index + 1), lookback);
     if (!previous) continue;
     const drift = (targetLogReturn - Math.log1p(change)) / steps;
@@ -236,7 +245,8 @@ export async function getForecast(stock, date, method = 'selected', now = Date.n
   }
   if (target.tradingDays === 1) {
     const architecture = method === 'selected' ? (await availableNextDayModels())[0] ?? 'cnn' : method;
-    return nextDayForecast(result, target, bars, sessions, architecture, await loadNextDayModel(architecture));
+    const prediction = nextDayForecast(result, target, bars, sessions, architecture, await loadNextDayModel(architecture));
+    return { ...prediction, scenarioReturns: summarizeHorizon(bars, 1).returns };
   }
   if (method === 'cnn') throw forecastError(422, 'CNN은 기준일 바로 다음 거래일 예측에서 사용할 수 있습니다.');
   const index = target.tradingDays - 1;
@@ -249,11 +259,17 @@ export async function getForecast(stock, date, method = 'selected', now = Date.n
   }
   history ??= await historicalBars(exchange, symbol);
   const pathHistory = history.filter((bar) => bar.date <= anchor.date);
-  const estimates = estimateCandlePath(pathHistory, bars, target.tradingDays, probabilityUp) ??
-    estimateCandlePath(bars, bars, target.tradingDays, probabilityUp);
-  const projection = estimates ? targets.filter((item) => item.date <= date).map(({ date, tradingDays }) => {
-    const returns = estimates[tradingDays - 1];
+  const historicalSample = summarizeHorizon(pathHistory, target.tradingDays);
+  const estimates = estimateCandlePath(pathHistory, bars, target.tradingDays, probabilityUp, historicalSample);
+  const recentSample = estimates ? null : summarizeHorizon(bars, target.tradingDays);
+  const path = estimates ?? estimateCandlePath(bars, bars, target.tradingDays, probabilityUp, recentSample);
+  const scenarioReturns = {
+    up: historicalSample.returns.up ?? recentSample?.returns.up ?? null,
+    down: historicalSample.returns.down ?? recentSample?.returns.down ?? null,
+  };
+  const projection = path ? targets.filter((item) => item.date <= date).map(({ date, tradingDays }) => {
+    const returns = path[tradingDays - 1];
     return { date, estimatedReturn: returns.close, returns };
   }) : [];
-  return { ...result, ...target, probabilityUp, probabilityDown: 1 - probabilityUp, projection };
+  return { ...result, ...target, probabilityUp, probabilityDown: 1 - probabilityUp, scenarioReturns, projection };
 }

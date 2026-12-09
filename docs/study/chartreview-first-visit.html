@@ -1,0 +1,365 @@
+<style>
+  #chartreview-first-visit {
+    --cr-paper: light-dark(#fff, #172133);
+    --cr-field: light-dark(#f4f7fd, #1d2a40);
+    --cr-ink: light-dark(#132343, #e7eefc);
+    --cr-muted: light-dark(#54657f, #a8b8d2);
+    --cr-line: light-dark(#cfdbee, #344767);
+    --cr-blue: light-dark(#2156d9, #9bb9ff);
+    --cr-blue-bg: light-dark(#eaf1ff, #233b65);
+    --cr-up: light-dark(#007869, #71d1bd);
+    --cr-down: light-dark(#af3550, #f2899f);
+    --cr-gutter: 32px;
+    color: var(--cr-ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+  #chartreview-first-visit *, #chartreview-first-visit *::before, #chartreview-first-visit *::after { box-sizing: border-box; }
+  #chartreview-first-visit h2, #chartreview-first-visit h3, #chartreview-first-visit p, #chartreview-first-visit figure { margin: 0; }
+  #chartreview-first-visit h2 { font-size: 20px; letter-spacing: -.035em; }
+  #chartreview-first-visit h3 { font-size: 15px; letter-spacing: -.025em; }
+  #chartreview-first-visit small { font-size: 11px; }
+  #chartreview-first-visit .cr-quiet { color: var(--cr-muted); }
+  #chartreview-first-visit .cr-heading { margin-bottom: 16px; }
+  #chartreview-first-visit .cr-main-flow {
+    display: grid;
+    grid-template-columns: minmax(0, .75fr) var(--cr-gutter) minmax(0, 1.12fr) var(--cr-gutter) minmax(0, 1.63fr);
+    grid-template-rows: auto auto 1fr;
+    row-gap: 7px;
+  }
+  #chartreview-first-visit .cr-step { display: grid; grid-template-rows: subgrid; grid-row: 1 / span 3; min-width: 0; }
+  #chartreview-first-visit .cr-step-intro { grid-column: 1; }
+  #chartreview-first-visit .cr-step-home { grid-column: 3; }
+  #chartreview-first-visit .cr-step-chart { grid-column: 5; }
+  #chartreview-first-visit .cr-arrow {
+    display: grid;
+    place-items: center;
+    grid-row: 2;
+    align-self: center;
+    width: 100%;
+    height: 18px;
+    color: var(--cr-blue);
+  }
+  #chartreview-first-visit .cr-arrow::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: 16px;
+    border-top: 1px solid currentColor;
+  }
+  #chartreview-first-visit .cr-arrow::after {
+    content: "";
+    grid-area: 1 / 1;
+    width: 6px;
+    height: 6px;
+    border-top: 1px solid currentColor;
+    border-right: 1px solid currentColor;
+    transform: translateX(5px) rotate(45deg);
+  }
+  #chartreview-first-visit .cr-arrow-entry { grid-column: 2; }
+  #chartreview-first-visit .cr-arrow-search { grid-column: 4; }
+  #chartreview-first-visit .cr-screen {
+    display: grid;
+    align-content: start;
+    border: 1px solid var(--cr-line);
+    border-radius: 12px;
+    background: var(--cr-paper);
+    overflow: hidden;
+    min-width: 0;
+  }
+  #chartreview-first-visit .cr-screen-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--cr-line);
+    background: var(--cr-field);
+    font-size: 11px;
+  }
+  #chartreview-first-visit .cr-nav { display: flex; flex-wrap: wrap; gap: 2px 9px; color: var(--cr-muted); }
+  #chartreview-first-visit .cr-brand-accent, #chartreview-first-visit .cr-cue { color: var(--cr-blue); font-weight: 650; }
+  #chartreview-first-visit .cr-search {
+    margin: 8px 9px 0;
+    padding: 4px 7px;
+    border: 1px solid var(--cr-line);
+    border-radius: 6px;
+    background: var(--cr-field);
+    font-size: 11px;
+  }
+  #chartreview-first-visit .cr-search-label { margin-right: 5px; color: var(--cr-blue); font-size: 15px; line-height: .8; }
+  #chartreview-first-visit .cr-intro {
+    position: relative;
+    align-content: center;
+    justify-items: center;
+    min-height: 230px;
+    padding: 18px 12px;
+    text-align: center;
+    color: #eff4ff;
+    background: radial-gradient(ellipse at 85% 4%, #2a3a59, #101725 70%);
+  }
+  #chartreview-first-visit .cr-intro::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background-image: linear-gradient(#bbcdfe14 1px, transparent 1px), linear-gradient(90deg, #bbcdfe14 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(125deg, #000, transparent 70%);
+  }
+  #chartreview-first-visit .cr-intro-title { position: relative; font-size: clamp(19px, 3vw, 28px); letter-spacing: -.065em; }
+  #chartreview-first-visit .cr-intro-tagline { position: relative; margin-bottom: 20px; color: #c4d1eb; }
+  #chartreview-first-visit .cr-intro-continue { position: relative; margin-top: 16px; padding-top: 6px; border-top: 1px solid #7d93bb; font-weight: 600; }
+  #chartreview-first-visit .cr-caption { color: var(--cr-muted); font-size: 13px; }
+  #chartreview-first-visit .cr-stack { display: grid; gap: 4px; padding: 8px 9px 9px; }
+  #chartreview-first-visit .cr-block {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1px 7px;
+    padding: 4px 6px;
+    border: 1px solid var(--cr-line);
+    border-radius: 5px;
+    font-size: 11px;
+  }
+  #chartreview-first-visit .cr-home-news { background: var(--cr-blue-bg); }
+  #chartreview-first-visit .cr-block-detail { color: var(--cr-muted); }
+  #chartreview-first-visit .cr-question {
+    display: inline-grid;
+    place-items: center;
+    min-width: 13px;
+    min-height: 13px;
+    border: 1px solid var(--cr-line);
+    border-radius: 100%;
+    color: var(--cr-blue);
+    font-size: 10px;
+    line-height: 1;
+  }
+  #chartreview-first-visit .cr-chart-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 6px;
+    padding: 8px 9px 0;
+  }
+  #chartreview-first-visit .cr-chart-block { min-width: 0; padding: 6px; border: 1px solid var(--cr-line); border-radius: 6px; font-size: 11px; }
+  #chartreview-first-visit .cr-chart-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 4px; }
+  #chartreview-first-visit .cr-chart-toolbar { margin-top: 3px; color: var(--cr-muted); line-height: 1.4; }
+  #chartreview-first-visit .cr-plot { display: block; width: 100%; height: 40px; margin: 3px 0; }
+  #chartreview-first-visit .cr-plot-grid { fill: none; stroke: var(--cr-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  #chartreview-first-visit .cr-scenario-plot { display: block; width: 100%; height: 20px; margin: 2px 0 0; }
+  #chartreview-first-visit .cr-chart-choice { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 5px; margin-top: 3px; }
+  #chartreview-first-visit .cr-chip { padding: 1px 4px; border: 1px solid var(--cr-line); border-radius: 4px; }
+  #chartreview-first-visit .cr-result { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 5px 0 0; }
+  #chartreview-first-visit .cr-result-cell { padding: 3px 1px 0; border-top: 1px solid var(--cr-line); }
+  #chartreview-first-visit .cr-up { color: var(--cr-up); }
+  #chartreview-first-visit .cr-down { color: var(--cr-down); }
+  #chartreview-first-visit .cr-comparison {
+    margin: 6px 9px 9px;
+    padding: 4px 6px;
+    border: 1px solid var(--cr-line);
+    border-radius: 5px;
+    color: var(--cr-muted);
+    font-size: 11px;
+  }
+  #chartreview-first-visit .cr-branch {
+    position: relative;
+    margin: 15px 0 10px;
+    padding-top: 10px;
+    text-align: center;
+    color: var(--cr-muted);
+    font-size: 12px;
+  }
+  #chartreview-first-visit .cr-branch::before {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 10px;
+    content: "";
+    border-left: 1px solid var(--cr-line);
+  }
+  #chartreview-first-visit .cr-extra {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 18px;
+    padding-top: 9px;
+  }
+  #chartreview-first-visit .cr-extra::before {
+    position: absolute;
+    top: 0;
+    inset-inline: calc((100% - 36px) / 6);
+    content: "";
+    border-top: 1px solid var(--cr-line);
+  }
+  #chartreview-first-visit .cr-extra > figure { position: relative; display: grid; align-content: start; gap: 6px; min-width: 0; }
+  #chartreview-first-visit .cr-extra > figure::before {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    height: 9px;
+    content: "";
+    border-left: 1px solid var(--cr-line);
+  }
+  #chartreview-first-visit .cr-mini-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 7px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--cr-line);
+    font-size: 11px;
+  }
+  #chartreview-first-visit .cr-mini-row:last-child { border-bottom: 0; }
+  #chartreview-first-visit .cr-mini-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 11px; }
+  #chartreview-first-visit .cr-mini-table th, #chartreview-first-visit .cr-mini-table td { padding: 3px; border-bottom: 1px solid var(--cr-line); }
+  #chartreview-first-visit .cr-mini-table thead { color: var(--cr-muted); }
+  #chartreview-first-visit .cr-mini-table tbody tr:last-child > * { border-bottom: 0; }
+  @media (max-width: 860px) {
+    #chartreview-first-visit { --cr-gutter: 24px; }
+    #chartreview-first-visit .cr-main-flow { grid-template-columns: minmax(0, .68fr) var(--cr-gutter) minmax(0, 1.08fr) var(--cr-gutter) minmax(0, 1.48fr); }
+    #chartreview-first-visit .cr-chart-row { padding-inline: 6px; gap: 4px; }
+    #chartreview-first-visit .cr-chart-block { padding: 4px; }
+  }
+  @media (max-width: 650px) {
+    #chartreview-first-visit .cr-main-flow { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 8px; }
+    #chartreview-first-visit .cr-step { grid-column: 1; grid-row: auto; grid-template-rows: auto; gap: 5px; }
+    #chartreview-first-visit .cr-intro { min-height: 132px; padding-block: 14px; }
+    #chartreview-first-visit .cr-intro-tagline, #chartreview-first-visit .cr-intro-continue { margin-block: 4px; }
+    #chartreview-first-visit .cr-arrow { grid-column: 1; grid-row: auto; justify-self: center; width: 22px; transform: rotate(90deg); }
+    #chartreview-first-visit .cr-extra { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 3px; }
+    #chartreview-first-visit .cr-extra::before, #chartreview-first-visit .cr-extra > figure::before { display: none; }
+  }
+</style>
+
+<section id="chartreview-first-visit" lang="ko" aria-labelledby="cr-first-visit-title">
+  <header class="cr-heading"><h2 id="cr-first-visit-title">ChartReview 첫 방문 안내</h2></header>
+
+  <div class="cr-main-flow" aria-label="첫 화면에서 주가 차트와 예측까지">
+    <figure class="cr-step cr-step-intro">
+      <h3>첫 화면</h3>
+      <div class="cr-screen cr-intro">
+        <small class="cr-intro-tagline" lang="en">Find 10-Bagger Stocks,<br>Grow your wealth</small>
+        <strong class="cr-intro-title">ChartReview</strong>
+        <small class="cr-intro-continue" lang="en">Click to Continue</small>
+      </div>
+      <figcaption class="cr-caption"><span class="cr-cue">Click to Continue</span>가 보이면 화면 어디든 눌러 홈으로 이동합니다.</figcaption>
+    </figure>
+
+    <span class="cr-arrow cr-arrow-entry" aria-hidden="true"></span>
+
+    <figure class="cr-step cr-step-home">
+      <h3>홈</h3>
+      <div class="cr-screen">
+        <div class="cr-screen-head">
+          <strong>Chart<span class="cr-brand-accent">Review</span></strong>
+          <span class="cr-quiet">$ / 원 · 라이트 / 다크</span>
+          <span class="cr-nav"><span class="cr-cue">홈</span><span>뉴스</span><span>관심종목</span><span>가상화폐</span></span>
+        </div>
+        <div class="cr-search"><span class="cr-search-label" aria-hidden="true">⌕</span><span class="cr-cue">종목 코드 또는 이름 검색</span></div>
+        <div class="cr-stack">
+          <div class="cr-block cr-home-news"><strong>시장 뉴스</strong><span class="cr-cue">뉴스 더보기</span></div>
+          <div class="cr-block"><strong>실시간 거래량 상위</strong><span class="cr-block-detail">국내 3 · 미국 3</span></div>
+          <div class="cr-block"><strong>관심종목</strong><span class="cr-block-detail">최신 체결가 · 등락률</span></div>
+          <div class="cr-block"><strong>주요 시장 지표 <span class="cr-question">?</span></strong><span class="cr-block-detail">금리 · DXY · BTC · 환율</span></div>
+          <div class="cr-block"><strong>주요 지수</strong><span class="cr-block-detail">나스닥 · 선물 · S&amp;P 500 · 코스피 · 코스닥</span></div>
+          <div class="cr-block"><strong>공포·탐욕 지수 <span class="cr-question">?</span></strong><span class="cr-block-detail">국내장 당일 수급</span></div>
+        </div>
+      </div>
+      <figcaption class="cr-caption"><span class="cr-cue">상단 검색</span>에 종목명이나 코드를 입력하거나 거래량 상위·관심종목에서 종목을 고릅니다.</figcaption>
+    </figure>
+
+    <span class="cr-arrow cr-arrow-search" aria-hidden="true"></span>
+
+    <figure class="cr-step cr-step-chart">
+      <h3>주가 차트와 예측</h3>
+      <div class="cr-screen">
+        <div class="cr-screen-head"><strong>주가 차트</strong><span class="cr-quiet">예측 기록 · 성능 평가</span></div>
+        <div class="cr-search"><span class="cr-search-label" aria-hidden="true">⌕</span>종목 코드 또는 이름 검색</div>
+        <div class="cr-chart-row">
+          <div class="cr-chart-block">
+            <div class="cr-chart-head"><strong>오라클 · ORCL</strong><span class="cr-cue" aria-label="별표로 관심종목 추가">☆ 관심종목</span></div>
+            <p class="cr-chart-toolbar">5분 · 30분 · 1일 · 1주 · 1개월봉</p>
+            <svg class="cr-plot" viewBox="0 0 170 42" preserveAspectRatio="none" role="img" aria-label="가격 캔들, 이동평균선, 거래량의 위치를 나타낸 예시">
+              <path class="cr-plot-grid" d="M0 10H170 M0 21H170 M0 32H170" />
+              <path fill="none" stroke="var(--cr-blue)" stroke-width="1.25" d="M0 26C25 26 29 20 51 21S73 24 93 18S128 16 148 11S162 14 170 9" />
+              <g fill="var(--cr-up)" stroke="var(--cr-up)" stroke-width="1">
+                <path fill="none" d="M15 14V35 M42 9V27 M82 10V33 M112 3V23 M153 1V17" />
+                <path stroke="none" d="M12 20h6v10h-6z M39 16h6v7h-6z M79 16h6v10h-6z M109 8h6v10h-6z M150 5h6v8h-6z" />
+              </g>
+              <g fill="var(--cr-down)" stroke="var(--cr-down)" stroke-width="1">
+                <path fill="none" d="M28 16V33 M62 10V29 M97 8V24 M132 4V25" />
+                <path stroke="none" d="M25 20h6v8h-6z M59 14h6v9h-6z M94 13h6v7h-6z M129 10h6v10h-6z" />
+              </g>
+              <path fill="var(--cr-blue)" opacity=".38" d="M12 39h6v3h-6z M25 37h6v5h-6z M39 38h6v4h-6z M59 36h6v6h-6z M79 37h6v5h-6z M94 36h6v6h-6z M109 34h6v8h-6z M129 37h6v5h-6z M150 32h6v10h-6z" />
+            </svg>
+            <p class="cr-chart-toolbar">이동평균선 · 볼린저 밴드</p>
+            <p class="cr-chart-toolbar">RSI <span class="cr-question">?</span> · MACD <span class="cr-question">?</span></p>
+            <p class="cr-chart-toolbar">＋ / − · 최신으로 · 기간 선택</p>
+          </div>
+          <div class="cr-chart-block">
+            <strong>날짜별 방향 예측</strong>
+            <div class="cr-chart-choice"><span class="cr-chip">목표 거래일</span><span class="cr-cue">확률 조회</span></div>
+            <div class="cr-result">
+              <div class="cr-result-cell"><strong class="cr-up">상승 확률</strong><br><small>상승 시 예상 종가</small></div>
+              <div class="cr-result-cell"><strong class="cr-down">하락 확률</strong><br><small>하락 시 예상 종가</small></div>
+            </div>
+            <svg class="cr-scenario-plot" viewBox="0 0 124 25" preserveAspectRatio="none" role="img" aria-label="실제 종가와 점선으로 표시되는 예상 일봉의 예시">
+              <path class="cr-plot-grid" d="M0 23H124 M56 1V23" />
+              <path fill="none" stroke="var(--cr-muted)" stroke-width="1.6" d="M1 20L12 16 23 19 35 11 45 15 56 10" />
+              <path fill="none" stroke="var(--cr-blue)" stroke-width="1.6" stroke-dasharray="3 2" d="M56 10L65 13 74 7 85 15 93 11 103 13 114 6 123 8" />
+            </svg>
+            <p class="cr-chart-toolbar">실제 종가 · 목표일까지의 예상 일봉</p>
+          </div>
+        </div>
+        <div class="cr-comparison">날짜별 예측·실제 비교 · 예측 기록 · 성능 평가 <span class="cr-question">?</span></div>
+      </div>
+      <figcaption class="cr-caption">봉과 지표를 고른 뒤 <span class="cr-cue">목표 거래일</span>을 선택해 최대 30거래일 뒤까지의 예측을 조회합니다.</figcaption>
+    </figure>
+  </div>
+
+  <p class="cr-branch">홈과 차트의 상단 메뉴에서 더 보기</p>
+
+  <div class="cr-extra" aria-label="뉴스, 관심종목, 가상화폐 화면">
+    <figure>
+      <div class="cr-screen">
+        <div class="cr-screen-head"><h3>뉴스</h3><span class="cr-quiet">최신순</span></div>
+        <div class="cr-stack">
+          <div class="cr-nav"><span class="cr-cue">전체</span><span>국내</span><span>해외</span><span>주식시장</span><span>매크로</span></div>
+          <div class="cr-mini-row"><strong>국내 기사 제목</strong><span class="cr-quiet">출처 · 시각</span></div>
+          <div class="cr-mini-row"><strong>해외 기사 한국어 제목</strong><span class="cr-cue">원문 ↗</span></div>
+        </div>
+      </div>
+      <figcaption class="cr-caption"><span class="cr-cue">뉴스 더보기</span>로도 들어갈 수 있어요. 주제를 고르고 제목을 누르면 원문이 열립니다.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="cr-screen">
+        <div class="cr-screen-head"><h3>관심종목</h3></div>
+        <div class="cr-search"><span class="cr-search-label" aria-hidden="true">⌕</span>추가할 종목명 또는 코드</div>
+        <div class="cr-stack">
+          <div class="cr-mini-row"><strong>오라클 · ORCL</strong><span class="cr-quiet">삭제</span></div>
+          <div class="cr-mini-row"><strong>삼성전자 · 005930</strong><span class="cr-quiet">삭제</span></div>
+        </div>
+      </div>
+      <figcaption class="cr-caption">차트의 <span class="cr-cue">☆</span> 또는 관심종목 검색으로 추가합니다. 목록의 종목명을 누르면 차트가 열립니다.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="cr-screen">
+        <div class="cr-screen-head"><h3>가상화폐</h3><span class="cr-quiet">Coinbase · USD</span></div>
+        <div class="cr-stack">
+          <table class="cr-mini-table" aria-label="가상화폐 예시 표">
+            <thead><tr><th scope="col">종목</th><th scope="col">현재가</th><th scope="col">전일 대비</th><th scope="col">시세 시각</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">비트코인</th><td>—</td><td>—</td><td>—</td></tr>
+              <tr><th scope="row">이더리움</th><td>—</td><td>—</td><td>—</td></tr>
+              <tr><th scope="row">솔라나</th><td>—</td><td>—</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <figcaption class="cr-caption">코인별 <span class="cr-cue">달러 시세와 전일 대비 등락률</span>을 시세 시각과 함께 봅니다.</figcaption>
+    </figure>
+  </div>
+</section>

@@ -26,7 +26,7 @@ async function showArchive() {
       return item;
     }));
     list.hidden = !articles.length;
-    status.textContent = total ? `수집한 뉴스 ${total.toLocaleString('ko-KR')}건 · 최신순` : '수집한 뉴스가 아직 없습니다.';
+    status.textContent = total ? `${total.toLocaleString('ko-KR')}건 · 최신순` : '표시할 뉴스가 없습니다.';
     document.getElementById('archive-pagination').hidden = pageCount <= 1;
     document.getElementById('archive-page').textContent = `${current} / ${pageCount}`;
     const previous = document.getElementById('archive-previous');

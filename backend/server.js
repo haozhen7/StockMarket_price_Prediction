@@ -10,7 +10,7 @@ import { getForecast } from './forecast.js';
 import { evaluationSummary, historicalEvaluation, listPredictions, nextDayEvaluation } from './forecast-evaluation.js';
 import { recordForecast } from './forecast-predictions.js';
 import { getMarketNews, newsArchive, newsPollSeconds } from './news-feeds.js';
-import { cryptoMarketQuotes, homeMacroQuotes, usdKrwQuote } from './macro-quotes.js';
+import { cryptoMarketQuotes, homeMacroQuotes, marketIndicatorHistory, usdKrwQuote } from './macro-quotes.js';
 import { dailyBarReadyAt, sessionDate } from './session-dates.js';
 import { readStockCatalog, searchStockCatalog } from './stock-catalog.js';
 import { parseWatchlistStocks, watchlistQuotes } from './watchlist-quotes.js';
@@ -22,7 +22,15 @@ const pool = createDatabase();
 
 const intervals = new Set(['5m', '30m', '1d', '1w', '1mo']);
 const assets = new Map([
-  ['/', ['home.html', 'text/html; charset=utf-8']],
+  ['/', ['intro.html', 'text/html; charset=utf-8']],
+  ['/home', ['home.html', 'text/html; charset=utf-8']],
+  ['/home/', ['home.html', 'text/html; charset=utf-8']],
+  ['/intro.js', ['intro.js', 'text/javascript; charset=utf-8']],
+  ['/intro.css', ['intro.css', 'text/css; charset=utf-8']],
+  ['/goo-morph.js', ['goo-morph.js', 'text/javascript; charset=utf-8']],
+  ['/images/intro/buffett.webp', ['images/intro/buffett.webp', 'image/webp']],
+  ['/images/intro/huang.jpg', ['images/intro/huang.jpg', 'image/jpeg']],
+  ['/images/intro/musk.webp', ['images/intro/musk.webp', 'image/webp']],
   ['/news', ['news.html', 'text/html; charset=utf-8']],
   ['/news/', ['news.html', 'text/html; charset=utf-8']],
   ['/watchlist', ['watchlist.html', 'text/html; charset=utf-8']],
@@ -32,6 +40,8 @@ const assets = new Map([
   ['/chart', ['index.html', 'text/html; charset=utf-8']],
   ['/chart/', ['index.html', 'text/html; charset=utf-8']],
   ['/home.js', ['home.js', 'text/javascript; charset=utf-8']],
+  ['/market-history.js', ['market-history.js', 'text/javascript; charset=utf-8']],
+  ['/chart-drawing.js', ['chart-drawing.js', 'text/javascript; charset=utf-8']],
   ['/home-watchlist.js', ['home-watchlist.js', 'text/javascript; charset=utf-8']],
   ['/market-news.js', ['market-news.js', 'text/javascript; charset=utf-8']],
   ['/news-archive.js', ['news-archive.js', 'text/javascript; charset=utf-8']],
@@ -44,6 +54,7 @@ const assets = new Map([
   ['/stock-currency.js', ['stock-currency.js', 'text/javascript; charset=utf-8']],
   ['/theme.js', ['theme.js', 'text/javascript; charset=utf-8']],
   ['/site-shell.js', ['site-shell.js', 'text/javascript; charset=utf-8']],
+  ['/section-help.js', ['section-help.js', 'text/javascript; charset=utf-8']],
   ['/favorites.js', ['favorites.js', 'text/javascript; charset=utf-8']],
   ['/watchlist.js', ['watchlist.js', 'text/javascript; charset=utf-8']],
   ['/crypto.js', ['crypto.js', 'text/javascript; charset=utf-8']],
@@ -231,6 +242,9 @@ async function forecastStock(request, response, url, [, exchange, symbol]) {
     } else if (result.nextDay) {
       return json(response, 503, { error: '예상 일봉을 표시할 기준일의 실제 종가가 아직 준비되지 않았습니다.' });
     }
+    const scenarioBasis = chart.latest?.price ?? result.anchorClose;
+    result.scenarioPrices = Object.fromEntries(Object.entries(result.scenarioReturns).map(([direction, change]) =>
+      [direction, Number.isFinite(change) ? scenarioBasis * (1 + change) : null]));
   }
   if (record && stock.id) {
     try {
@@ -288,6 +302,8 @@ const server = createServer(async (request, response) => {
       return await proxyWatchlistStream(response, stocks);
     }
     if (url.pathname === '/api/home/macro') return json(response, 200, await homeMacroQuotes());
+    const indicatorRoute = /^\/api\/market-indicators\/([a-z0-9-]+)\/history$/.exec(url.pathname);
+    if (indicatorRoute) return json(response, 200, await marketIndicatorHistory(indicatorRoute[1]));
     if (url.pathname === '/api/crypto') return json(response, 200, await cryptoMarketQuotes());
     if (url.pathname === '/api/usd-krw') return json(response, 200, { quote: await usdKrwQuote() });
     if (url.pathname === '/api/home/investor-flows') return json(response, 200, await homeInvestorFlows());

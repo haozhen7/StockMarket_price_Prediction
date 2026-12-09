@@ -1,0 +1,158 @@
+.intro {
+  position: relative;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: clip;
+  place-items: center;
+  padding: 40px 24px;
+  background: radial-gradient(ellipse at 50% 46%, var(--soft-blue), var(--page) 72%);
+}
+
+.intro::before {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-position: center;
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, #000, transparent 68%);
+  content: "";
+  opacity: .65;
+  pointer-events: none;
+}
+
+.intro-portraits {
+  --portrait-opacity: .44;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.intro-portrait {
+  --portrait-focus: 50%;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(50% + min(12vw, 132px));
+  width: auto;
+  height: 100%;
+  transform: translateX(calc(0% - var(--portrait-focus)));
+  mask-image: radial-gradient(ellipse closest-side at var(--portrait-focus) 41%, #000 44%, rgb(0 0 0 / .76) 72%, transparent);
+  filter: saturate(.72);
+  opacity: 0;
+}
+
+.intro-portrait:first-child {
+  opacity: var(--portrait-opacity);
+}
+
+.intro-portrait-huang {
+  --portrait-focus: 77%;
+  --portrait-delay: 10s;
+}
+
+.intro-portrait-musk {
+  --portrait-delay: 20s;
+}
+
+.intro-content {
+  z-index: 0;
+  width: min(100%, 920px);
+  text-align: center;
+}
+
+.intro-filter {
+  position: absolute;
+}
+
+.intro-morph {
+  display: grid;
+  grid-template-areas: "headline";
+  place-items: center;
+}
+
+.intro-morph > * {
+  grid-area: headline;
+}
+
+.intro-morph[data-phase="start"] #intro-brand,
+.intro-morph[data-phase="end"] #intro-tagline,
+.intro-content:not([data-intro-ready]) .intro-continue {
+  visibility: hidden;
+}
+
+.intro-morph[data-phase="melt"] {
+  filter: url(#intro-goo);
+}
+
+.intro-tagline {
+  color: var(--subtle);
+  font-size: clamp(1rem, 2.3vw, 1.5rem);
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+#intro-brand {
+  color: var(--navy);
+  font-size: clamp(2.5rem, 11.35vw, 7.75rem);
+  font-weight: 820;
+  letter-spacing: -.075em;
+  line-height: 1.08;
+}
+
+.intro-continue {
+  display: inline-grid;
+  min-height: 44px;
+  place-items: center;
+  margin-block-start: clamp(22px, 4.6vw, 52px);
+  color: #fff;
+  font-size: .9375rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.intro-continue::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.intro-continue span {
+  z-index: 1;
+}
+
+.intro-continue span:hover {
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-morph {
+    display: block;
+  }
+
+  .intro-morph[data-phase="end"] #intro-tagline {
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-portrait {
+    animation: intro-portrait-cycle 30s ease-in-out var(--portrait-delay, 0s) infinite both;
+  }
+
+  @keyframes intro-portrait-cycle {
+    0%, 33.333333%, 100% { opacity: 0; }
+    4%, 29.333333% { opacity: var(--portrait-opacity); }
+  }
+
+  [data-intro-ready] .intro-continue:not(:focus-visible) span:not(:hover) {
+    animation: intro-continue-fade 4s ease-in-out infinite;
+  }
+
+  @keyframes intro-continue-fade {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+}

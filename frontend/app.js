@@ -1,4 +1,6 @@
 import { chartEndDate, chartWindow, historyLimit, minimumVisibleCandles, zoomChartWindow } from './chart-viewport.js';
+import { drawSeries, prepareCanvas } from './chart-drawing.js';
+import { startSectionHelp } from './section-help.js';
 import { startForecastEvaluation } from './evaluation.js';
 import { startDailyForecastHistory } from './daily-forecasts.js';
 import { startStockSearch, stockChartPath } from './stock-search.js';
@@ -331,7 +333,7 @@ async function loadCandles(reset = false) {
     }
     showChartState(`${intervalLabels[interval]} 데이터가 없습니다`, stock.tracked === false
       ? '토스증권에서 이 봉의 시세를 제공하면 표시됩니다.' : '이 종목의 해당 봉이 MySQL에 저장되면 표시됩니다.');
-    if (stock.tracked !== false) setConnectionState('MySQL 연결됨');
+    if (stock.tracked !== false) setConnectionState('시세 연결됨');
   } catch (error) {
     if (state.candleRequest !== request || error.name === 'AbortError') return;
     if (stock.tracked !== false) setConnectionState('데이터 갱신 실패', true);
@@ -368,17 +370,17 @@ async function refreshDashboard() {
     if (listChanged || changed) renderStock();
     if (next) {
       if (changed || next.tracked !== false) await loadCandles(changed);
-      else setConnectionState('MySQL 연결됨');
+      else setConnectionState('시세 연결됨');
     }
     else {
       state.candleRequest?.abort();
       state.candleRequest = null;
       state.candles = [];
-      setConnectionState('MySQL 연결됨');
+      setConnectionState('시세 연결됨');
       showChartState('등록된 종목이 없습니다');
     }
   } catch (error) {
-    setConnectionState(state.hasLoaded ? '데이터 갱신 실패' : 'MySQL 연결 실패', true);
+    setConnectionState(state.hasLoaded ? '데이터 갱신 실패' : '시세 연결 실패', true);
     if (!state.hasLoaded) showChartState('종목을 불러오지 못했습니다', error.message);
   } finally {
     state.refreshing = false;
@@ -406,19 +408,6 @@ function drawLine(x1, y1, x2, y2, color, dash = [], context = ctx) {
   context.lineTo(x2, y2);
   context.stroke();
   context.setLineDash([]);
-}
-
-function prepareCanvas(element) {
-  const context = element.getContext('2d');
-  const { width, height } = element.getBoundingClientRect();
-  if (!context || !width || !height) return null;
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  element.width = Math.round(width * ratio);
-  element.height = Math.round(height * ratio);
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context.font = '12px -apple-system, BlinkMacSystemFont, sans-serif';
-  context.textBaseline = 'middle';
-  return { context, width, height };
 }
 
 function renderForecastChart(result) {
@@ -449,9 +438,14 @@ function renderForecastChart(result) {
 }
 
 function renderForecastPrices() {
-  const { anchorDate, anchorClose, currency } = forecast.result;
+  const { anchorDate, anchorClose, currency, scenarioPrices } = forecast.result;
   const close = formatStockPrice(anchorClose, currency);
   byId('forecast-anchor').textContent = `기준 ${anchorDate} 수정종가 ${close} ${priceUnit(currency)} · 보합 제외`;
+  for (const direction of ['up', 'down']) {
+    const price = scenarioPrices?.[direction];
+    byId(`forecast-${direction}-price`).textContent = Number.isFinite(price)
+      ? `${formatStockPrice(price, currency)} ${priceUnit(currency)}` : '표본 부족';
+  }
   if (!forecast.chart) return;
   const latest = forecast.chart.actual.at(-1);
   byId('forecast-latest').textContent = `기준 ${forecast.result.chart.adjusted ? '수정종가' : '종가'} ${formatStockPrice(latest.price, currency)} ${priceUnit(currency)} · ${latest.date}`;
@@ -541,30 +535,6 @@ function drawForecastChart() {
     const dateWidth = context.measureText(dateLabel).width;
     context.fillText(dateLabel, right - dateWidth, bottom + 12);
   }
-}
-
-function drawSeries(context, values, x, y, color, lineWidth = 1.5) {
-  context.strokeStyle = color;
-  context.lineWidth = lineWidth;
-  context.beginPath();
-  let connected = false;
-  values.forEach((value, index) => {
-    if (!Number.isFinite(value)) {
-      connected = false;
-      return;
-    }
-    const px = x(index);
-    const py = y(value);
-    if (connected) context.lineTo(px, py);
-    else {
-      context.moveTo(px, py);
-      context.lineTo(px + 0.2, py);
-      context.moveTo(px, py);
-    }
-    connected = true;
-  });
-  context.stroke();
-  context.lineWidth = 1;
 }
 
 function drawBands(candles, x, y) {
@@ -926,14 +896,7 @@ byId('indicator-controls').addEventListener('click', (event) => {
   button.setAttribute('aria-pressed', String(state.indicators[name]));
   drawChart();
 });
-for (const button of document.querySelectorAll('.section-help-button')) {
-  const description = byId(button.getAttribute('aria-controls'));
-  button.addEventListener('click', () => {
-    const expanded = description.hidden;
-    description.hidden = !expanded;
-    button.setAttribute('aria-expanded', String(expanded));
-  });
-}
+startSectionHelp();
 smaLegend.addEventListener('click', (event) => {
   const button = event.target.closest('[data-period]');
   if (!button || button.disabled) return;

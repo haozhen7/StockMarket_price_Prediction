@@ -1,5 +1,6 @@
 import sax from 'sax';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { translateEnglishTitle } from './news-translation.js';
 
 // 새 출처는 공개 RSS/Atom HTTPS 주소와 화면에 표시할 이름, 주제와 지역을 등록합니다.
 const sources = [
@@ -36,6 +37,7 @@ const activeSources = new Map(sources.map((source) => [source.name, source]));
 const rssHeaders = { 'User-Agent': 'Mozilla/5.0 (compatible; ChartReview RSS reader)' };
 let archiveRequest;
 let archiveDirty = false;
+let archiveWrite;
 let refreshRequest;
 let nextCheck = 0;
 
@@ -198,6 +200,7 @@ async function refreshArchive(archive) {
     for (const item of articles) {
       const previous = archive.get(item.url);
       const next = { ...previous, ...item, imageUrl: item.imageUrl ?? previous?.imageUrl ?? null };
+      if (previous?.title !== item.title) delete next.titleKo;
       if (!previous || ['title', 'publishedAt', 'source', 'category', 'region', 'imageUrl'].some((field) => next[field] !== previous[field])) {
         archive.set(item.url, next);
         archiveDirty = true;
@@ -214,16 +217,26 @@ async function refreshArchive(archive) {
     } catch { /* Keep the gradient when publisher metadata is unavailable. */ }
   }));
 
-  if (archiveDirty) {
+  await saveArchive(archive);
+}
+
+async function saveArchive(archive) {
+  while (archiveWrite) await archiveWrite;
+  if (!archiveDirty) return;
+
+  const snapshot = JSON.stringify([...archive.values()]);
+  archiveDirty = false;
+  archiveWrite = (async () => {
     try {
       await mkdir(archiveDir, { recursive: true });
-      await writeFile(archiveTemp, JSON.stringify([...archive.values()]), { mode: 0o600 });
+      await writeFile(archiveTemp, snapshot, { mode: 0o600 });
       await rename(archiveTemp, archiveFile);
-      archiveDirty = false;
     } catch (error) {
+      archiveDirty = true;
       console.error('뉴스 목록 저장 실패', error.code || error.name);
     }
-  }
+  })().finally(() => { archiveWrite = null; });
+  await archiveWrite;
 }
 
 async function collectedNews() {
@@ -233,14 +246,33 @@ async function collectedNews() {
     refreshRequest = refreshArchive(archive).finally(() => { refreshRequest = null; });
   }
   await refreshRequest;
-  return activeArticles(archive);
+  return archive;
 }
 
-const displayArticle = ({ imageChecked, ...article }) => article;
+async function translateArticles(articles, archive) {
+  await Promise.all(articles.map(async ({ title, titleKo, url }) => {
+    if (titleKo) return;
+    const translated = await translateEnglishTitle(title);
+    const current = archive.get(url);
+    if (translated && current?.title === title && !current.titleKo) {
+      current.titleKo = translated;
+      archiveDirty = true;
+    }
+  }));
+  await saveArchive(archive);
+}
+
+const displayArticle = (archive, item) => {
+  const { imageChecked, ...article } = archive.get(item.url) ?? item;
+  return article;
+};
 
 export async function getMarketNews() {
+  const archive = await collectedNews();
+  const articles = activeArticles(archive);
+  await translateArticles(homeArticles(articles, 6), archive);
   return {
-    articles: homeArticles(await collectedNews(), 20).map(displayArticle),
+    articles: homeArticles(articles, 20).map((item) => displayArticle(archive, item)),
     sources: sources.map(({ name, category, region, url }) => ({ name, category, region, checkedAt: cache.get(url)?.checkedAt ?? null,
       unavailable: cache.get(url)?.unavailable ?? false })),
     pollSeconds: newsPollSeconds,
@@ -252,9 +284,12 @@ export async function newsArchive(category = 'all', page = 1) {
   if (!(category === 'all' || newsFilters.includes(category)) || !Number.isSafeInteger(page) || page < 1) {
     throw Object.assign(new Error('뉴스 분류 또는 페이지 번호를 확인하세요.'), { status: 400 });
   }
-  const articles = (await collectedNews()).filter((item) => matchesFilter(item, category));
+  const archive = await collectedNews();
+  const articles = activeArticles(archive).filter((item) => matchesFilter(item, category));
   const pageCount = Math.max(1, Math.ceil(articles.length / pageSize));
   const current = Math.min(page, pageCount);
-  return { articles: articles.slice((current - 1) * pageSize, current * pageSize).map(displayArticle),
+  const visible = articles.slice((current - 1) * pageSize, current * pageSize);
+  await translateArticles(visible, archive);
+  return { articles: visible.map((item) => displayArticle(archive, item)),
     page: current, pageCount, total: articles.length };
 }

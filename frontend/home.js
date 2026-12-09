@@ -2,6 +2,8 @@ import { startStockSearch, stockChartPath } from './stock-search.js';
 import { stockLogo } from './stock-logo.js';
 import { displayStockAmount, onStockCurrencyChange, startStockCurrencySwitch, stockDisplayCurrency } from './stock-currency.js';
 import { startMarketNews } from './market-news.js';
+import { startMarketHistory } from './market-history.js';
+import { startSectionHelp } from './section-help.js';
 import { startHomeWatchlist } from './home-watchlist.js';
 import { navigateTo } from './site-shell.js';
 
@@ -142,6 +144,10 @@ function renderMacroQuote(quote) {
     const badge = card.querySelector('.macro-sentiment');
     badge.textContent = sentimentLabels.get(quote.rating) ?? '';
     badge.hidden = !badge.textContent;
+    const needle = byId('fear-greed-needle');
+    const angle = (quote.value * 1.8 - 90).toFixed(2);
+    needle.setAttribute('transform', `rotate(${angle} 120 108)`);
+    needle.removeAttribute('hidden');
   }
   const label = quote.previousDate ? `전일 종가 (${quote.previousDate} UTC)`
     : yieldQuote ? '전일 금리' : sentimentQuote ? '전일 지수' : '전일 종가';
@@ -176,15 +182,18 @@ async function refreshMacroQuotes() {
   if (checkingMacroQuotes || document.hidden) return;
   checkingMacroQuotes = true;
   const status = byId('macro-status');
+  const indexStatus = byId('indices-status');
   try {
-    const { quotes, checkedAt } = await getJson('/api/home/macro', AbortSignal.timeout(10_000));
-    macroQuotes = quotes;
-    renderMacroQuotes(quotes);
+    const { quotes, indices, checkedAt } = await getJson('/api/home/macro', AbortSignal.timeout(10_000));
+    macroQuotes = [...quotes, ...indices];
+    renderMacroQuotes(macroQuotes);
     const time = element('time', '', macroTime.format(new Date(checkedAt)));
     time.dateTime = checkedAt;
     status.replaceChildren('5초마다 확인 · 마지막 조회 ', time, ' KST · 전일 종가 대비');
+    indexStatus.textContent = '15초마다 확인 · 전 거래일 종가 대비';
   } catch {
     status.textContent = '주요 시장 지표 갱신 지연 · 전일 종가 대비';
+    indexStatus.textContent = '주요 지수 갱신 지연 · 전 거래일 종가 대비';
     if (macroQuotes) {
       renderMacroQuotes(macroQuotes.map((quote) => ({ ...quote, stale: true })));
     } else {
@@ -254,14 +263,7 @@ if (['#prediction-history', '#prediction-evaluation'].includes(location.hash)) {
     const amounts = byId('market-US').querySelectorAll('.market-trade strong');
     stocks.forEach(({ close }, i) => { amounts[i].textContent = marketPriceText(close, 'USD'); });
   });
-  for (const button of document.querySelectorAll('.macro-section .section-help-button')) {
-    const description = byId(button.getAttribute('aria-controls'));
-    button.addEventListener('click', () => {
-      const expanded = description.hidden;
-      description.hidden = !expanded;
-      button.setAttribute('aria-expanded', String(expanded));
-    });
-  }
+  startSectionHelp();
   startStockSearch(getJson, (stock) => navigateTo(stockChartPath(stock)));
   document.addEventListener('keydown', (event) => {
     if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey &&
@@ -271,6 +273,7 @@ if (['#prediction-history', '#prediction-evaluation'].includes(location.hash)) {
     }
   });
   startMarketNews(getJson);
+  startMarketHistory(getJson);
   refreshMarkets();
   startHomeWatchlist(getJson, marketPriceText, (value) => changePercent.format(value));
   refreshMacroQuotes();

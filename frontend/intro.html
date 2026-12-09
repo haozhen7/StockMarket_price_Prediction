@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101725">
+  <title>ChartReview</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/intro.css">
+  <noscript>
+    <style>
+      .intro-morph { display: block; }
+      .intro-morph[data-phase="start"] #intro-brand,
+      .intro-content:not([data-intro-ready]) .intro-continue { visibility: visible; }
+    </style>
+  </noscript>
+  <script src="/intro.js" type="module"></script>
+</head>
+<body>
+  <main class="intro" aria-labelledby="intro-brand">
+    <div class="intro-portraits" aria-hidden="true">
+      <img class="intro-portrait" src="/images/intro/buffett.webp" width="1000" height="1260" alt="" fetchpriority="high" decoding="async">
+      <img class="intro-portrait intro-portrait-huang" src="/images/intro/huang.jpg" width="1200" height="800" alt="" fetchpriority="low" decoding="async">
+      <img class="intro-portrait intro-portrait-musk" src="/images/intro/musk.webp" width="1080" height="1522" alt="" fetchpriority="low" decoding="async">
+    </div>
+    <svg class="intro-filter" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="intro-goo" x="-10%" y="-80%" width="120%" height="260%">
+          <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140" />
+        </filter>
+      </defs>
+    </svg>
+    <div class="intro-content">
+      <div class="intro-morph" data-phase="start">
+        <p class="intro-tagline" id="intro-tagline">Find 10-Bagger Stocks, Grow your wealth</p>
+        <h1 id="intro-brand">ChartReview</h1>
+      </div>
+      <a class="intro-continue" href="/home"><span>Click to Continue</span></a>
+    </div>
+  </main>
+</body>
+</html>

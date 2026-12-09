@@ -13,7 +13,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="topbar-primary">
-        <a class="brand" href="/" aria-label="ChartReview 홈"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chart<span>Review</span></a>
+        <a class="brand" href="/home" aria-label="ChartReview 홈"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chart<span>Review</span></a>
         <nav class="site-nav" data-site-menu aria-label="주 메뉴"></nav>
       </div>
       <div class="search-shell" id="search-shell">
@@ -32,14 +32,14 @@
           <button type="button" class="stock-currency-switch" id="stock-currency" role="switch" aria-label="미국 종목 원화 표시" aria-checked="false" disabled><span>$</span><span>/</span><span>원</span></button>
           <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-label="다크 모드" aria-checked="false"><span class="theme-toggle-icon" aria-hidden="true"></span><span class="theme-toggle-label" aria-hidden="true">라이트</span></button>
         </div>
-        <span class="data-status" id="data-status" role="status"><span></span><span id="data-status-label">DB 연결 중</span></span>
+        <span class="data-status" id="data-status" role="status"><span></span><span id="data-status-label">시세 연결 중</span></span>
       </div>
     </div>
   </header>
 
   <main class="workspace">
     <div class="page-heading">
-      <div><h1>차트 대시보드</h1><p>종목을 선택하고 가격과 거래량을 살펴보세요.</p></div>
+      <h1>주가 차트</h1>
       <nav class="evaluation-links" aria-label="예측 평가 이동">
         <a href="#prediction-history">예측 기록</a><a href="#prediction-evaluation">성능 평가</a>
       </nav>
@@ -148,10 +148,17 @@
           <div id="forecast-result" class="forecast-result" aria-live="polite" hidden>
             <p id="forecast-context"></p>
             <div class="forecast-sides">
-              <div class="forecast-up"><span>상승 확률</span><strong id="forecast-up"></strong></div>
-              <div class="forecast-down"><span>하락 확률</span><strong id="forecast-down"></strong></div>
+              <div class="forecast-up">
+                <span>상승 확률</span><strong id="forecast-up"></strong>
+                <p class="forecast-scenario"><span>상승 시 예상 종가</span><b id="forecast-up-price"></b></p>
+              </div>
+              <div class="forecast-down">
+                <span>하락 확률</span><strong id="forecast-down"></strong>
+                <p class="forecast-scenario"><span>하락 시 예상 종가</span><b id="forecast-down-price"></b></p>
+              </div>
             </div>
             <div id="forecast-bar" class="forecast-bar" aria-hidden="true"></div>
+            <p class="forecast-note">과거 동일 기간의 방향별 수익률 중앙값 기준</p>
             <p id="forecast-anchor" class="forecast-note"></p>
             <p id="forecast-method" class="forecast-note"></p>
             <figure id="forecast-figure" class="forecast-figure" hidden>

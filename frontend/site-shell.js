@@ -1,4 +1,8 @@
-const pages = new Map([['/', '홈'], ['/news', '뉴스'], ['/watchlist', '관심종목'], ['/crypto', '가상화폐']]);
+if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+  location.replace('/');
+}
+
+const pages = new Map([['/home', '홈'], ['/news', '뉴스'], ['/watchlist', '관심종목'], ['/crypto', '가상화폐']]);
 const normalizePath = (path) => path.replace(/\/$/, '') || '/';
 const navigation = document.querySelector('[data-site-menu]');
 

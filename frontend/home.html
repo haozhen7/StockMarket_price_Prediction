@@ -14,7 +14,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="topbar-primary">
-        <a class="brand" href="/" aria-label="ChartReview 홈"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chart<span>Review</span></a>
+        <a class="brand" href="/home" aria-label="ChartReview 홈"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chart<span>Review</span></a>
         <nav class="site-nav" data-site-menu aria-label="주 메뉴"></nav>
       </div>
       <div class="search-shell" id="search-shell">
@@ -100,9 +100,9 @@
         <p class="home-note" id="macro-status">5초마다 확인 · 전일 종가 대비</p>
       </div>
       <div class="macro-grid">
-        <article class="card macro-card" id="macro-treasury" aria-labelledby="treasury-title">
+        <article class="macro-card" id="macro-treasury" aria-labelledby="treasury-title">
           <header class="heading-with-help">
-            <h3 id="treasury-title">미국 10년물 국채금리</h3>
+            <h3 id="treasury-title"><button type="button" class="market-history-open" data-market-history="treasury" aria-haspopup="dialog" aria-controls="market-history">미국 10년물 국채금리</button></h3>
             <button type="button" class="section-help-button" aria-label="미국 10년물 국채금리 설명" aria-expanded="false" aria-controls="treasury-help">?</button>
           </header>
           <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
@@ -110,9 +110,9 @@
           <p class="home-note macro-time">시세를 불러오는 중입니다.</p>
           <p class="section-help" id="treasury-help" hidden>미국 정부가 발행한 10년 만기 국채의 수익률입니다. 금리가 오르면 기업의 자금조달 비용이 늘고 미래 이익의 현재 가치가 낮아져 성장주에 부담이 될 수 있습니다. 1bp는 0.01%p입니다.</p>
         </article>
-        <article class="card macro-card" id="macro-dollar" aria-labelledby="dollar-title">
+        <article class="macro-card" id="macro-dollar" aria-labelledby="dollar-title">
           <header class="heading-with-help">
-            <h3 id="dollar-title">달러인덱스 (DXY)</h3>
+            <h3 id="dollar-title"><button type="button" class="market-history-open" data-market-history="dollar" aria-haspopup="dialog" aria-controls="market-history">달러인덱스 (DXY)</button></h3>
             <button type="button" class="section-help-button" aria-label="달러인덱스 설명" aria-expanded="false" aria-controls="dollar-help">?</button>
           </header>
           <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
@@ -120,19 +120,9 @@
           <p class="home-note macro-time">시세를 불러오는 중입니다.</p>
           <p class="section-help" id="dollar-help" hidden>유로와 엔 등 주요 6개 통화 대비 미국 달러의 가치를 보여주는 지수입니다. 달러가 강해지면 해외에서 번 이익을 달러로 환산할 때 금액이 줄어들어 일부 미국 기업 실적에 부담이 될 수 있습니다.</p>
         </article>
-        <article class="card macro-card" id="macro-fear-greed" aria-labelledby="fear-greed-title">
+        <article class="macro-card" id="macro-bitcoin" aria-labelledby="bitcoin-title">
           <header class="heading-with-help">
-            <h3 id="fear-greed-title">공포·탐욕 지수</h3>
-            <button type="button" class="section-help-button" aria-label="공포·탐욕 지수 설명" aria-expanded="false" aria-controls="fear-greed-help">?</button>
-          </header>
-          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span><span class="macro-sentiment" hidden></span></div>
-          <p class="home-note macro-baseline" hidden></p>
-          <p class="home-note macro-time">지수를 불러오는 중입니다.</p>
-          <p class="section-help" id="fear-greed-help" hidden>CNN이 주가 흐름과 변동성 등 7개 지표로 미국 증시의 투자 심리를 계산합니다. 0에 가까울수록 공포, 100에 가까울수록 탐욕이 강해 주식시장 참여자들의 위험 선호를 가늠하는 데 쓰입니다.</p>
-        </article>
-        <article class="card macro-card" id="macro-bitcoin" aria-labelledby="bitcoin-title">
-          <header class="heading-with-help">
-            <h3 id="bitcoin-title">비트코인 (BTC)</h3>
+            <h3 id="bitcoin-title"><button type="button" class="market-history-open" data-market-history="bitcoin" aria-haspopup="dialog" aria-controls="market-history">비트코인 (BTC)</button></h3>
             <button type="button" class="section-help-button" aria-label="비트코인 설명" aria-expanded="false" aria-controls="bitcoin-help">?</button>
           </header>
           <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
@@ -140,13 +130,84 @@
           <p class="home-note macro-time">시세를 불러오는 중입니다.</p>
           <p class="section-help" id="bitcoin-help" hidden>24시간 거래되는 디지털 자산입니다. 투자자의 위험 선호가 바뀔 때 기술주와 함께 움직이기도 합니다. 규제나 거래소 이슈로 주식시장과 다른 방향으로 움직일 수도 있습니다.</p>
         </article>
-        <article class="card macro-card" id="macro-usd-krw" aria-labelledby="usd-krw-title">
-          <header class="heading-with-help"><h3 id="usd-krw-title">원·달러 환율</h3></header>
+        <article class="macro-card" id="macro-usd-krw" aria-labelledby="usd-krw-title">
+          <header class="heading-with-help"><h3 id="usd-krw-title"><button type="button" class="market-history-open" data-market-history="usd-krw" aria-haspopup="dialog" aria-controls="market-history">원·달러 환율</button></h3></header>
           <div class="macro-quote"><strong>—</strong></div>
-          <p class="home-note">1달러 기준 · 미국 종목 표시 환산에 사용</p>
+          <p class="home-note">미국 주식 원화 환산 기준</p>
           <p class="home-note macro-time">환율을 불러오는 중입니다.</p>
         </article>
       </div>
+    </section>
+
+    <section class="indices-section" aria-labelledby="indices-heading">
+      <div class="home-section-heading">
+        <h2 id="indices-heading">주요 지수</h2>
+        <p class="home-note" id="indices-status">15초마다 확인 · 전 거래일 종가 대비</p>
+      </div>
+      <div class="macro-grid index-grid">
+        <article class="macro-card" id="macro-nasdaq" aria-labelledby="nasdaq-title">
+          <h3 id="nasdaq-title"><button type="button" class="market-history-open" data-market-history="nasdaq" aria-haspopup="dialog" aria-controls="market-history">나스닥 종합</button></h3>
+          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
+          <p class="home-note macro-baseline" hidden></p>
+          <p class="home-note macro-time">지수를 불러오는 중입니다.</p>
+        </article>
+        <article class="macro-card" id="macro-nasdaq-futures" aria-labelledby="nasdaq-futures-title">
+          <h3 id="nasdaq-futures-title" title="E-mini 나스닥 100 선물"><button type="button" class="market-history-open" data-market-history="nasdaq-futures" aria-haspopup="dialog" aria-controls="market-history">나스닥 100 선물</button></h3>
+          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
+          <p class="home-note macro-baseline" hidden></p>
+          <p class="home-note macro-time">지수를 불러오는 중입니다.</p>
+        </article>
+        <article class="macro-card" id="macro-sp500" aria-labelledby="sp500-title">
+          <h3 id="sp500-title"><button type="button" class="market-history-open" data-market-history="sp500" aria-haspopup="dialog" aria-controls="market-history">S&amp;P 500</button></h3>
+          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
+          <p class="home-note macro-baseline" hidden></p>
+          <p class="home-note macro-time">지수를 불러오는 중입니다.</p>
+        </article>
+        <article class="macro-card" id="macro-kospi" aria-labelledby="kospi-title">
+          <h3 id="kospi-title"><button type="button" class="market-history-open" data-market-history="kospi" aria-haspopup="dialog" aria-controls="market-history">코스피</button></h3>
+          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
+          <p class="home-note macro-baseline" hidden></p>
+          <p class="home-note macro-time">지수를 불러오는 중입니다.</p>
+        </article>
+        <article class="macro-card" id="macro-kosdaq" aria-labelledby="kosdaq-title">
+          <h3 id="kosdaq-title"><button type="button" class="market-history-open" data-market-history="kosdaq" aria-haspopup="dialog" aria-controls="market-history">코스닥</button></h3>
+          <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span></div>
+          <p class="home-note macro-baseline" hidden></p>
+          <p class="home-note macro-time">지수를 불러오는 중입니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card macro-card sentiment-section" id="macro-fear-greed" aria-labelledby="fear-greed-title">
+      <div class="sentiment-reading">
+        <header class="heading-with-help">
+          <h2 id="fear-greed-title"><button type="button" class="market-history-open" data-market-history="fear-greed" aria-haspopup="dialog" aria-controls="market-history">공포·탐욕 지수</button></h2>
+          <button type="button" class="section-help-button" aria-label="공포·탐욕 지수 설명" aria-expanded="false" aria-controls="fear-greed-help">?</button>
+        </header>
+        <div class="macro-quote"><strong>—</strong><span class="macro-change" hidden></span><span class="macro-sentiment" hidden></span></div>
+        <p class="home-note macro-baseline" hidden></p>
+        <p class="home-note macro-time">지수를 불러오는 중입니다.</p>
+        <p class="section-help" id="fear-greed-help" hidden>CNN이 주가 흐름과 변동성 등 7개 지표로 미국 증시의 투자 심리를 계산합니다. 0에 가까울수록 공포, 100에 가까울수록 탐욕이 강해 주식시장 참여자들의 위험 선호를 가늠하는 데 쓰입니다.</p>
+      </div>
+      <figure class="sentiment-gauge" aria-hidden="true">
+        <svg viewBox="0 0 240 122" focusable="false">
+          <defs>
+            <linearGradient id="fear-greed-scale">
+              <stop offset="0%" stop-color="var(--down)"></stop>
+              <stop offset="50%" stop-color="var(--signal-text)"></stop>
+              <stop offset="100%" stop-color="var(--up)"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M28 108 A92 92 0 0 1 212 108" fill="none" stroke="url(#fear-greed-scale)" stroke-width="12" stroke-linecap="round"></path>
+          <g id="fear-greed-needle" fill="currentColor" hidden>
+            <path d="M120 30 L127 47 L122 45 V108 H118 V45 L113 47 Z"></path>
+            <circle cx="120" cy="108" r="6"></circle>
+          </g>
+        </svg>
+        <figcaption>
+          <span>공포 <b>0</b></span><span>중립 <b>50</b></span><span>탐욕 <b>100</b></span>
+        </figcaption>
+      </figure>
     </section>
 
     <section class="flow-section" aria-labelledby="flow-heading">
@@ -164,5 +225,30 @@
       </div>
     </section>
   </main>
+  <dialog class="market-history card" id="market-history" aria-labelledby="market-history-title">
+    <div class="market-history-panel">
+      <header class="market-history-heading">
+        <h2 id="market-history-title"></h2>
+        <form method="dialog"><button class="market-history-close" type="submit" aria-label="차트 닫기" autofocus>×</button></form>
+      </header>
+      <div class="market-history-toolbar">
+        <div class="ranges" id="market-history-ranges" role="group" aria-label="지표 차트 기간">
+          <button type="button" data-months="1" aria-pressed="false">1개월</button>
+          <button type="button" data-months="3" aria-pressed="true">3개월</button>
+          <button type="button" data-months="6" aria-pressed="false">6개월</button>
+          <button type="button" data-months="12" aria-pressed="false">1년</button>
+        </div>
+        <p id="market-history-point" class="market-history-point" aria-live="polite" hidden>
+          <time></time><strong></strong>
+        </p>
+      </div>
+      <div class="market-loading" id="market-history-loading" role="status"><p id="market-history-status">일별 시세를 불러오는 중입니다.</p></div>
+      <figure class="market-history-figure" id="market-history-figure" hidden>
+        <p id="market-history-help" class="visually-hidden">좌우 방향키로 날짜별 값을 확인할 수 있습니다.</p>
+        <canvas id="market-history-chart" aria-label="일별 시세 차트" aria-describedby="market-history-help" role="img" tabindex="0"></canvas>
+        <figcaption class="home-note" id="market-history-source"></figcaption>
+      </figure>
+    </div>
+  </dialog>
 </body>
 </html>

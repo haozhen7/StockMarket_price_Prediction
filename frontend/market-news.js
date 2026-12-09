@@ -22,7 +22,11 @@ export function newsLink(article) {
   link.href = article.url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  const title = textNode('strong', 'news-title', article.title);
+  const title = textNode('strong', 'news-title', article.titleKo || article.title);
+  if (article.titleKo) {
+    title.lang = 'ko';
+    title.title = article.title;
+  }
   const type = textNode('span', 'news-category', [newsCategories[article.region], newsCategories[article.category]].filter(Boolean).join(' · '));
   const time = textNode('time', '', `${newsTime.format(new Date(article.publishedAt))} KST`);
   time.dateTime = article.publishedAt;
@@ -120,7 +124,8 @@ export function startMarketNews(getJson) {
     slides = (news?.articles ?? []).filter((article) => category === 'all' || article.region === category || article.category === category).slice(0, 6);
     active = reset ? 0 : Math.max(0, slides.findIndex(({ url }) => url === previous?.url));
     const current = slides[active];
-    if (reset || current?.url !== previous?.url || current?.imageUrl !== previous?.imageUrl || current?.title !== previous?.title) {
+    if (reset || current?.url !== previous?.url || current?.imageUrl !== previous?.imageUrl ||
+        current?.title !== previous?.title || current?.titleKo !== previous?.titleKo) {
       renderSlide();
     } else {
       showPosition();
