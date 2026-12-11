@@ -2,6 +2,14 @@ const viewportMargin = 12;
 const arrowGap = 9;
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 
+export function animatePopup(element) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof element.animate !== 'function') return null;
+  return element.animate([
+    { transform: 'scale(.04)', opacity: 0 },
+    { transform: 'scale(1)', opacity: 1 },
+  ], { duration: 260, easing: 'cubic-bezier(.19, .72, .28, 1)', fill: 'both' });
+}
+
 function positionHelp(button, bubble) {
   const anchor = button.getBoundingClientRect();
   const viewport = window.visualViewport;
@@ -88,12 +96,9 @@ export function startSectionHelp() {
 
     button.setAttribute('aria-expanded', 'true');
     button.setAttribute('aria-describedby', bubble.id);
-    if (reducedMotion.matches || typeof bubble.animate !== 'function') return;
-    const animation = bubble.animate([
-      { transform: 'scale(.04)', opacity: 0 },
-      { transform: 'scale(1)', opacity: 1 },
-    ], { duration: 260, easing: 'cubic-bezier(.19, .72, .28, 1)', fill: 'both' });
+    const animation = animatePopup(bubble);
     active.animation = animation;
+    if (!animation) return;
     animation.onfinish = () => {
       if (active?.animation === animation && !active.expanded) hide();
     };

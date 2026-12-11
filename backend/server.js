@@ -265,6 +265,13 @@ const server = createServer(async (request, response) => {
     return json(response, 405, { error: '이 경로에서 지원하지 않는 요청 방식입니다.' });
   }
   try {
+    if (url.pathname === '/help' || url.pathname === '/help/') {
+      const [page, wireframe] = await Promise.all([
+        readFile(new URL('../frontend/help.html', import.meta.url), 'utf8'),
+        readFile(new URL('../docs/study/chartreview-first-visit.html', import.meta.url), 'utf8'),
+      ]);
+      return send(response, 200, 'text/html; charset=utf-8', page.replace('<!-- first-visit-wireframe -->', () => wireframe));
+    }
     const asset = assets.get(url.pathname);
     if (asset) {
       const [file, contentType] = asset;

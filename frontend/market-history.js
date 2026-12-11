@@ -1,4 +1,5 @@
 import { drawSeries, prepareCanvas } from './chart-drawing.js';
+import { animatePopup } from './section-help.js';
 import { loadingWave } from './site-shell.js';
 
 const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
@@ -24,6 +25,7 @@ function windowStart(lastDate, months) {
 
 export function startMarketHistory(getJson) {
   const dialog = document.getElementById('market-history');
+  const closeButton = dialog.querySelector('.market-history-close');
   const heading = document.getElementById('market-history-title');
   const canvas = document.getElementById('market-history-chart');
   const figure = document.getElementById('market-history-figure');
@@ -36,7 +38,11 @@ export function startMarketHistory(getJson) {
   const ranges = document.getElementById('market-history-ranges');
   const wave = loadingWave();
   loading.prepend(wave);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+  let trigger;
+  let animation;
+  let closing = false;
   let indicator;
   let request;
   let months = 3;
@@ -117,8 +123,30 @@ export function startMarketHistory(getJson) {
     selectPoint(points.length - 1);
   }
 
-  async function openChart(button) {
+  function setAnimationOrigin() {
+    const anchor = trigger.getBoundingClientRect();
+    const box = dialog.getBoundingClientRect();
+    dialog.style.transformOrigin = `${anchor.left + anchor.width / 2 - box.left}px ${anchor.top + anchor.height / 2 - box.top}px`;
+  }
+
+  function closeChart() {
+    if (!dialog.open || closing) return;
+    closing = true;
     request?.abort();
+    if (!animation || reducedMotion.matches) {
+      dialog.close();
+      return;
+    }
+    if (animation.playState === 'finished') setAnimationOrigin();
+    animation.reverse();
+  }
+
+  async function openChart(button) {
+    if (dialog.open) return;
+    request?.abort();
+    animation?.cancel();
+    closing = false;
+    trigger = button;
     const controller = new AbortController();
     request = controller;
     indicator = button.dataset.marketHistory;
@@ -131,10 +159,20 @@ export function startMarketHistory(getJson) {
     status.textContent = '일별 시세를 불러오는 중입니다.';
     selectRange(3);
     dialog.showModal();
+    setAnimationOrigin();
+    const opening = animatePopup(dialog);
+    animation = opening;
+    if (opening) {
+      opening.onfinish = () => {
+        if (closing) dialog.close();
+      };
+    }
 
     try {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(9000)]);
       const result = await getJson(`/api/market-indicators/${indicator}/history`, signal);
+      // Canvas measurement uses the rendered bounds, so wait until the dialog reaches full size.
+      await opening?.finished;
       if (controller.signal.aborted) return;
       history = result.points;
       source.textContent = `${result.source} · 일별 데이터${indicator === 'bitcoin' ? ' · UTC 기준' : ''}${result.stale ? ' · 갱신 지연' : ''}`;
@@ -167,8 +205,18 @@ export function startMarketHistory(getJson) {
     const index = Math.max(0, Math.min(points.length - 1, selected + (event.key === 'ArrowLeft' ? -1 : 1)));
     if (index !== selected) selectPoint(index);
   });
-  dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => { if (!dialog.open) request?.abort(); });
+  closeButton.addEventListener('click', closeChart);
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeChart();
+  });
+  dialog.addEventListener('click', (event) => { if (event.target === dialog) closeChart(); });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    request?.abort();
+    animation?.cancel();
+    animation = null;
+  });
   new ResizeObserver(draw).observe(canvas);
   document.addEventListener('chartreview:theme-change', draw);
 }

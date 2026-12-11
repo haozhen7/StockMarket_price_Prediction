@@ -103,18 +103,19 @@ a.market-row:focus-visible { outline-offset: -2px; }
 .macro-card:has(.market-history-open:hover) { background: var(--hover); }
 .macro-card .section-help-button { position: relative; z-index: 1; }
 
-.market-history { width: min(760px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 0; color: var(--navy); box-shadow: 0 14px 40px var(--popup-shadow); }
+.market-history { --market-history-plot-height: clamp(170px, 44vh, 344px); width: min(760px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 0; color: var(--navy); box-shadow: 0 14px 40px var(--popup-shadow); }
 .market-history::backdrop { background: #080f1cb3; }
 .market-history-panel { padding: clamp(12px, 2.5vw, 24px); }
 .market-history-heading, .market-history-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; }
 .market-history-heading h2 { font-size: clamp(1.12rem, 3vw, 1.45rem); letter-spacing: -.025em; }
-.market-history-close { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: transparent; color: var(--subtle); font-size: 1.4rem; }
+.market-history-close { display: inline-grid; flex: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: transparent; color: var(--subtle); font-size: 1.4rem; }
 .market-history-close:hover { background: var(--hover); }
 .market-history-toolbar { flex-wrap: wrap; margin-block: 12px; }
 .market-history-point { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .market-history-point strong { color: var(--navy); font-size: 1.1rem; }
 .market-history-figure { margin: 0; }
-#market-history-chart { display: block; width: 100%; height: clamp(170px, 44vh, 344px); cursor: crosshair; touch-action: pan-y; }
+#market-history-loading { min-height: calc(var(--market-history-plot-height) + 24px); }
+#market-history-chart { display: block; width: 100%; height: var(--market-history-plot-height); cursor: crosshair; touch-action: pan-y; }
 .market-history-figure figcaption { margin-top: 8px; }
 
 .sentiment-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 232px); align-items: center; gap: 18px 24px; padding: 18px 24px; }
