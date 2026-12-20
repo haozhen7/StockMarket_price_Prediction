@@ -11,6 +11,7 @@ import { evaluationSummary, historicalEvaluation, listPredictions, nextDayEvalua
 import { recordForecast } from './forecast-predictions.js';
 import { getMarketNews, newsArchive, newsPollSeconds } from './news-feeds.js';
 import { cryptoMarketQuotes, homeMacroQuotes, marketIndicatorHistory, usdKrwQuote } from './macro-quotes.js';
+import { investorPortfolio } from './investor-portfolios.js';
 import { dailyBarReadyAt, sessionDate } from './session-dates.js';
 import { readStockCatalog, searchStockCatalog } from './stock-catalog.js';
 import { parseWatchlistStocks, watchlistQuotes } from './watchlist-quotes.js';
@@ -37,6 +38,11 @@ const assets = new Map([
   ['/watchlist/', ['watchlist.html', 'text/html; charset=utf-8']],
   ['/crypto', ['crypto.html', 'text/html; charset=utf-8']],
   ['/crypto/', ['crypto.html', 'text/html; charset=utf-8']],
+  ['/investors', ['investors.html', 'text/html; charset=utf-8']],
+  ['/investors/', ['investors.html', 'text/html; charset=utf-8']],
+  ['/investors.js', ['investors.js', 'text/javascript; charset=utf-8']],
+  ['/investors.css', ['investors.css', 'text/css; charset=utf-8']],
+  ...['ackman', 'wood', 'dalio', 'bogle'].map(id => [`/images/investors/${id}.jpg`, [`images/investors/${id}.jpg`, 'image/jpeg']]),
   ['/chart', ['index.html', 'text/html; charset=utf-8']],
   ['/chart/', ['index.html', 'text/html; charset=utf-8']],
   ['/home.js', ['home.js', 'text/javascript; charset=utf-8']],
@@ -271,6 +277,11 @@ const server = createServer(async (request, response) => {
         readFile(new URL('../docs/study/chartreview-first-visit.html', import.meta.url), 'utf8'),
       ]);
       return send(response, 200, 'text/html; charset=utf-8', page.replace('<!-- first-visit-wireframe -->', () => wireframe));
+    }
+    const investor = /^\/api\/investors\/([a-z]+)$/.exec(url.pathname);
+    if (investor) {
+      const portfolio = await investorPortfolio(investor[1]);
+      return portfolio ? json(response, 200, portfolio) : json(response, 404, { error: '등록되지 않은 투자자입니다.' });
     }
     const asset = assets.get(url.pathname);
     if (asset) {

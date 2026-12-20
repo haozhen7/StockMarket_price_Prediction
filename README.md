@@ -62,6 +62,17 @@ Compose의 `mysql` 서비스는 별도 개발 DB가 필요할 때 `docker compos
 
 연합뉴스 RSS는 개인용 로컬 실행에 기본 연결됩니다. 상업적으로 제공하려면 사전 서면 허가가 필요하며 `.env`의 `NEWS_YONHAP_ENABLED=0`으로 끌 수 있습니다. 별도의 뉴스 API를 연동하는 경우 이용 권한·요청 한도·기사 표시 조건을 확인하고 API 키는 서버 `.env`에 보관하세요. [연합뉴스 RSS 이용 조건](https://www.yna.co.kr/rss/index) · [한국은행 RSS](https://www.bok.or.kr/static/view/popup/rss_popup.html) · [연준 RSS](https://www.federalreserve.gov/feeds/feeds.htm) · [미국 노동통계국 RSS](https://www.bls.gov/feed/)
 
+### 투자 대가들
+
+[투자 대가들](http://127.0.0.1:8765/investors)에서 이름이나 좌우 화살표로 인물을 선택합니다. `/investors?person=wood`처럼 인물별 주소를 공유할 수 있습니다.
+
+- 퍼싱 스퀘어, 듀케인, 아크, 브리지워터, 사이언은 [13F.info](https://13f.info/)의 분기별 전체 공시에서 옵션을 제외한 평가액으로 비중을 계산합니다. 같은 분기의 추가 보유 공시는 전체 공시에 합산하고, 정정된 전체 공시가 있으면 해당 공시를 우선합니다. 달리오는 설립한 운용사의 자료, 버리는 마지막으로 확인한 과거 공시입니다.
+- 린치와 보글 페이지는 각각 [FMAGX](https://stockanalysis.com/quote/mutf/FMAGX/holdings/)와 [VOO](https://stockanalysis.com/etf/voo/holdings/)의 상위 25개 종목을 보여줍니다. 비중의 분모는 펀드 전체 순자산입니다. 개인의 현재 보유 종목을 추정하지 않습니다.
+- **전 분기 대비 변동**은 연속한 두 분기 말의 보유 종목을 비교합니다. 한 분기에만 나타나는 종목은 신규 매수 또는 전량 매도로 추정합니다. 공시 생략, 종목 변경, 합병 등에 따른 차이가 포함될 수 있습니다. 두 분기 모두 보유하면 반올림 전 비중 차이(%p)로 확대와 축소를 구분합니다. 주가만 변해도 비중은 달라집니다.
+- `GET /api/investors/:id`는 마지막 확인 후 24시간이 지난 첫 요청에서 운용사의 두 분기 공시 또는 펀드의 월별 상위 25개를 조회합니다. 응답이 늦으면 저장된 자료를 먼저 반환하며, 오류가 나면 한 시간 뒤부터 재시도합니다. 서버에서 갱신한 자료는 메모리에 유지합니다. 배포에 포함할 초기 자료는 프로젝트 루트에서 `node backend/investor-portfolios.js`로 다시 만들 수 있습니다.
+- 두 펀드의 **분기 비교 자료**는 별도로 관리합니다. [마젤란 6월](https://www.sec.gov/Archives/edgar/data/61397/000003540226005477/QTLY_21_20260630.htm)과 [9월](https://www.sec.gov/Archives/edgar/data/61397/000006139726000124/filing13570.htm), [뱅가드 6월](https://www.sec.gov/Archives/edgar/data/36405/000110465926102240/tm2620528d8_ncsrs.htm)과 [9월](https://www.sec.gov/Archives/edgar/data/36405/000003640526000657/vg_500index.htm)의 보통주 명세를 사용하며 조건부 가치 수령권(CVR)은 제외합니다. 다음 분기에는 `backend/fund-quarters.json`에 각 펀드의 직전 분기와 새 분기를 시간순으로 넣습니다. `equities` 행은 티커, 종목명, 주식 수, 평가액 순이며 평가액은 해당 명세의 순자산(`netAssets`)과 같은 단위를 사용합니다.
+- 에크먼, 우드, 달리오, 보글의 사진은 Wikimedia Commons에서 제공하며, 나머지 사진은 Forbes와 Catholic Schools Foundation에서 불러옵니다. 각 사진 아래에 원본 링크와 출처를 표시합니다.
+
 ### 전체 종목 검색
 
 상단 검색창에서 토스증권 Open API가 제공하는 국내·미국 종목을 코드나 종목명으로 검색할 수 있습니다. 수집기가 거래소별 활성 종목 목록을 하루 단위로 갱신하고, 제공되는 영문명도 검색에 사용합니다. 로컬 목록은 `ml/.data/stock-catalog.json`에 저장되며, 입력할 때마다 토스증권에 요청하지 않습니다. [토스증권 OpenAPI 명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json)

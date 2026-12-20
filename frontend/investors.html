@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fd">
+  <title>ChartReview · 투자 대가들</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/investors.css">
+  <script src="/investors.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner topbar-compact">
+      <div class="topbar-primary">
+        <a class="brand" href="/home" aria-label="ChartReview 홈"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chart<span>Review</span></a>
+        <nav class="site-nav" data-site-menu aria-label="주 메뉴"></nav>
+      </div>
+      <div class="topbar-end">
+        <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-label="다크 모드" aria-checked="false"><span class="theme-toggle-icon" aria-hidden="true"></span><span class="theme-toggle-label" aria-hidden="true">라이트</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="workspace investors">
+    <div class="page-heading">
+      <h1>투자 대가들</h1>
+      <nav class="pager" aria-label="인물 페이지">
+        <a id="previous"><span aria-hidden="true"></span></a>
+        <span id="position"></span>
+        <a id="next"><span aria-hidden="true"></span></a>
+      </nav>
+    </div>
+    <nav class="people" aria-label="투자자 선택"></nav>
+    <div class="overview">
+      <article class="card profile">
+        <div class="portrait">
+          <img id="portrait" alt="" referrerpolicy="no-referrer">
+          <div class="identity"><h2 id="name"></h2><p id="english-name" lang="en"></p></div>
+        </div>
+        <div class="style">
+          <h3 id="strategy"></h3>
+          <p id="description"></p>
+          <small>사진 <a id="credit" target="_blank" rel="noopener noreferrer"></a> <a id="license" target="_blank" rel="noopener noreferrer" hidden></a></small>
+        </div>
+      </article>
+      <section class="card allocation" aria-labelledby="portfolio-name">
+        <div class="report-heading">
+          <span id="scope"></span>
+          <time id="as-of"></time>
+        </div>
+        <h2 id="portfolio-name"></h2>
+        <p id="relationship"></p>
+        <div id="status" role="status">로딩 중</div>
+        <div class="visual" hidden>
+          <div class="donut" aria-hidden="true">
+            <svg viewBox="0 0 100 100" id="slices"></svg>
+            <div class="center"><span id="focus-name"></span><strong id="focus-weight"></strong></div>
+          </div>
+          <div class="legend" role="group" aria-label="종목별 비중 강조"></div>
+        </div>
+        <div class="basis" hidden>
+          <p id="basis"></p>
+          <a id="source" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+      </section>
+    </div>
+    <section class="card changes" aria-labelledby="changes-title" hidden>
+      <div class="list-heading">
+        <div>
+          <h2 id="changes-title">전 분기 대비 변동</h2>
+          <p id="period"></p>
+        </div>
+        <input type="search" id="change-filter" placeholder="변동 종목명 또는 티커 검색" aria-label="변동 종목 검색">
+      </div>
+      <div id="categories" role="group" aria-label="변동 유형"></div>
+      <div class="evaluation-table" id="change-table">
+        <table aria-labelledby="changes-title" aria-describedby="period">
+          <thead><tr><th scope="col">종목</th><th scope="col">전 분기</th><th scope="col">이번 분기</th><th scope="col">비중 변화</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="no-changes" role="status" hidden></p>
+      <button type="button" id="more-changes" hidden></button>
+      <div class="change-notes">
+        <p>신규 매수와 전량 매도는 두 분기 말의 공시 목록을 비교한 추정입니다. 합병이나 공시 기준에 따라 실제 거래와 다를 수 있습니다.</p>
+        <p>비중 변화는 두 분기의 비중 차이(%p)입니다. 수량이 같아도 주가나 전체 평가액에 따라 달라집니다.</p>
+        <div id="quarter-sources"></div>
+      </div>
+    </section>
+    <section class="card positions" aria-labelledby="holdings-title" hidden>
+      <div class="list-heading">
+        <h2 id="holdings-title"></h2>
+        <input type="search" id="filter" placeholder="종목명 또는 티커 검색" aria-label="보유 종목 검색">
+      </div>
+      <div class="evaluation-table">
+        <table aria-labelledby="holdings-title">
+          <thead><tr><th scope="col">순위</th><th scope="col">종목</th><th scope="col">보유 수량</th><th scope="col">비중</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="empty" role="status" hidden>일치하는 종목이 없습니다.</p>
+      <button id="more" type="button" hidden></button>
+      <p id="options" hidden></p>
+    </section>
+    <p class="disclosure">각 운용사와 펀드가 공개한 기준일의 보유 내역입니다. 개인 계좌나 실시간 매매 내역은 공개 자료로 확인할 수 없습니다.</p>
+  </main>
+</body>
+</html>

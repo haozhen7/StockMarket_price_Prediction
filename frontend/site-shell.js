@@ -7,6 +7,7 @@ const pages = new Map([
   ['/news', '뉴스'],
   ['/watchlist', '관심종목'],
   ['/crypto', '가상화폐'],
+  ['/investors', '투자 대가들'],
   ['/help', '도움말'],
 ]);
 const normalizePath = (path) => path.replace(/\/$/, '') || '/';
