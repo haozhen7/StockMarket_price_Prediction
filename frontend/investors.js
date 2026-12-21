@@ -1,4 +1,5 @@
 import { loadingWave } from './site-shell.js';
+import { stockChartPath } from './stock-search.js';
 
 const people = [
   {
@@ -112,6 +113,14 @@ function showProfile() {
   $('#relationship').textContent = person.note;
 }
 
+function chartLink(row) {
+  if (!/^[a-z][a-z0-9._-]{0,31}$/i.test(row.ticker ?? '')) return null;
+  const link = document.createElement('a');
+  link.href = stockChartPath({ symbol: row.ticker });
+  link.title = label(row) + ' 차트 보기';
+  return link;
+}
+
 function showChart(holdings) {
   const colors = ['#3169e8', '#15aba6', '#8770e6', '#efa444', '#e46d82', '#58afea', 'var(--other)'];
   const parts = holdings.slice(0, 6);
@@ -127,7 +136,9 @@ function showChart(holdings) {
     $('#focus-name').textContent = i < 0 ? title : parts[i].ticker || '기타';
     $('#focus-weight').textContent = percent(i < 0 ? initialWeight : parts[i].weight);
     arcs.forEach((arc, n) => arc.classList.toggle('active', i === n));
-    buttons.forEach((button, n) => button.setAttribute('aria-pressed', String(n === selected)));
+    buttons.forEach((button, n) => {
+      if (button.tagName === 'BUTTON') button.setAttribute('aria-pressed', String(n === selected));
+    });
   }
   let start = 0;
   parts.forEach((row, i) => {
@@ -141,10 +152,12 @@ function showChart(holdings) {
     arc.setAttribute('stroke-dasharray', length + ' ' + (100 - length));
     arc.setAttribute('stroke-dashoffset', -start);
     start += row.weight;
+    const link = chartLink(row);
+    if (link) arc.addEventListener('click', () => link.click());
     $('#slices').append(arc);
     arcs.push(arc);
-    const button = document.createElement('button');
-    button.type = 'button';
+    const button = link ?? document.createElement('button');
+    if (!link) button.type = 'button';
     button.style.setProperty('--swatch', colors[i]);
     const name = document.createElement('span');
     name.textContent = label(row);
@@ -158,7 +171,7 @@ function showChart(holdings) {
     for (const target of [button, arc]) {
       target.addEventListener('pointerenter', () => highlight(i));
       target.addEventListener('pointerleave', () => highlight(selected));
-      target.addEventListener('click', () => {
+      if (!link) target.addEventListener('click', () => {
         selected = selected === i ? -1 : i;
         highlight(selected);
       });
@@ -179,10 +192,17 @@ function matches(row, term) {
 function stockCell(tr, row) {
   const name = document.createElement('th');
   name.scope = 'row';
-  name.textContent = label(row);
+  const link = chartLink(row);
+  const content = link ?? name;
+  content.textContent = label(row);
   const ticker = document.createElement('small');
-  ticker.textContent = row.ticker;
-  name.append(ticker);
+  ticker.textContent = link ? row.ticker : '차트 미지원';
+  content.append(ticker);
+  if (link) {
+    link.className = 'stock-chart-link';
+    name.append(link);
+    tr.classList.add('linked-position');
+  }
   tr.append(name);
 }
 

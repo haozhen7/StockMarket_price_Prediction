@@ -1,7 +1,17 @@
 import { stockLogo } from './stock-logo.js';
 
 export function stockChartPath({ exchange, symbol }) {
-  return `/chart?${new URLSearchParams({ exchange, symbol })}`;
+  return `/chart?${new URLSearchParams(exchange ? { exchange, symbol } : { symbol })}`;
+}
+
+// US portfolio disclosures give a ticker but no listing exchange.
+export function portfolioStock(results, ticker) {
+  const normalize = value => value.toUpperCase().replace(/[._-]/g, '.');
+  const matches = results.filter(stock => stock.exchange !== 'KRX' &&
+    normalize(stock.symbol) === normalize(ticker));
+  const exact = matches.filter(stock => stock.symbol.toUpperCase() === ticker.toUpperCase());
+  if (exact.length) return exact.length === 1 ? exact[0] : null;
+  return matches.length === 1 ? matches[0] : null;
 }
 
 const historyKey = 'chartreview-stock-search-history';

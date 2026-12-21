@@ -1,9 +1,9 @@
-import { chartEndDate, chartWindow, historyLimit, minimumVisibleCandles, zoomChartWindow } from './chart-viewport.js';
+import { chartEndDate, chartWindow, dropFromVisibleHigh, gainFromVisibleLow, historyLimit, minimumVisibleCandles, zoomChartWindow } from './chart-viewport.js';
 import { drawSeries, prepareCanvas } from './chart-drawing.js';
 import { startSectionHelp } from './section-help.js';
 import { startForecastEvaluation } from './evaluation.js';
 import { startDailyForecastHistory } from './daily-forecasts.js';
-import { startStockSearch, stockChartPath } from './stock-search.js';
+import { portfolioStock, startStockSearch, stockChartPath } from './stock-search.js';
 import { setStockLogo } from './stock-logo.js';
 import { formatStockPrice, onStockCurrencyChange, startStockCurrencySwitch, stockDisplayCurrency } from './stock-currency.js';
 import { isFavorite, onFavoritesChange, setFavorite } from './favorites.js';
@@ -44,7 +44,7 @@ const pollIntervalMs = 15_000;
 const stockKey = ({ exchange, symbol }) => `${exchange}:${symbol}`;
 const locationParams = new URLSearchParams(location.search);
 const linkedStock = { exchange: locationParams.get('exchange') ?? '', symbol: locationParams.get('symbol') ?? '' };
-let openLinkedStock = /^[a-z0-9_-]{1,16}$/i.test(linkedStock.exchange) && /^[a-z0-9._-]{1,32}$/i.test(linkedStock.symbol);
+let openLinkedStock = (!linkedStock.exchange || /^[a-z0-9_-]{1,16}$/i.test(linkedStock.exchange)) && /^[a-z0-9._-]{1,32}$/i.test(linkedStock.symbol);
 const indicatorNumber = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const forecast = { followsChart: true, roster: '', key: null, endpoint: null, request: null, targets: null, result: null, chart: null };
 const dailyRanges = { 22: '1개월', 66: '3개월', 132: '6개월', 252: '1년', 756: '3년' };
@@ -153,6 +153,10 @@ function showChartState(title, message = '', loading = false) {
   for (const button of byId('ranges').querySelectorAll('button')) button.disabled = empty;
   if (empty) {
     chartGeometry = null;
+    for (const id of ['chart-high', 'chart-low']) {
+      byId(id).hidden = true;
+      byId(id + '-description').textContent = '';
+    }
     zoomInButton.disabled = zoomOutButton.disabled = latestButton.disabled = true;
     byId('chart-window').textContent = '';
     for (const id of ['bands-values', 'rsi-panel', 'macd-panel', 'sma-legend']) byId(id).hidden = true;
@@ -343,6 +347,12 @@ async function loadCandles(reset = false) {
   }
 }
 
+function matchLinkedStock(stocks) {
+  return linkedStock.exchange
+    ? stocks.find(stock => stockKey(stock) === stockKey(linkedStock))
+    : portfolioStock(stocks, linkedStock.symbol);
+}
+
 async function refreshDashboard() {
   if (state.refreshing) return;
   state.refreshing = true;
@@ -350,17 +360,21 @@ async function refreshDashboard() {
     const { stocks } = await getJson('/api/stocks');
     let initialStock;
     if (openLinkedStock && !state.stock) {
-      initialStock = stocks.find((stock) => stockKey(stock) === stockKey(linkedStock));
+      initialStock = matchLinkedStock(stocks);
       if (!initialStock) {
-        const { results } = await getJson(`/api/stocks/search?${new URLSearchParams({ q: linkedStock.symbol })}`).catch(() => ({ results: [] }));
-        const found = results.find((stock) => stockKey(stock) === stockKey(linkedStock));
+        const { results } = await getJson(`/api/stocks/search?${new URLSearchParams({ q: linkedStock.symbol })}`);
+        const found = matchLinkedStock(results);
         if (found) initialStock = { price: null, change: null, ...found };
       }
-      if (initialStock && !state.stock) search.value = initialStock.symbol;
+      if (!state.stock && initialStock) {
+        search.value = initialStock.symbol;
+        if (!linkedStock.exchange) history.replaceState(null, '', stockChartPath(initialStock) + location.hash);
+      }
     }
-    openLinkedStock = false;
+    if (initialStock || state.stock) openLinkedStock = false;
     const currentKey = state.stock && stockKey(state.stock);
-    const next = stocks.find((stock) => stockKey(stock) === currentKey) ?? (state.stock?.tracked === false ? state.stock : null) ??
+    const next = openLinkedStock ? null :
+      stocks.find((stock) => stockKey(stock) === currentKey) ?? (state.stock?.tracked === false ? state.stock : null) ??
       initialStock ?? stocks.find((stock) => stock.exchange === 'NASDAQ' && stock.symbol === 'NVDA') ?? stocks[0] ?? null;
     const changed = next === null || currentKey !== stockKey(next);
     const listChanged = !state.hasLoaded || JSON.stringify(state.symbols) !== JSON.stringify(stocks);
@@ -377,7 +391,9 @@ async function refreshDashboard() {
       state.candleRequest = null;
       state.candles = [];
       setConnectionState('시세 연결됨');
-      showChartState('등록된 종목이 없습니다');
+      if (openLinkedStock) {
+        showChartState(`${linkedStock.symbol} 차트를 찾을 수 없습니다`, '상단 검색창에서 종목명이나 현재 티커를 검색해 주세요.');
+      } else showChartState('등록된 종목이 없습니다');
     }
   } catch (error) {
     setConnectionState(state.hasLoaded ? '데이터 갱신 실패' : '시세 연결 실패', true);
@@ -638,15 +654,11 @@ function renderSmaLegend(last, selected) {
   byId('sma-empty').hidden = !hasMissing;
 }
 
-function renderChartNavigation(visible, candles, timeZone, intraday) {
+function renderChartNavigation(visible, candles, date) {
   const total = state.candles.length;
   zoomInButton.disabled = visible.count <= minimumVisibleCandles;
   zoomOutButton.disabled = visible.count >= total;
   latestButton.disabled = visible.end === total;
-  const date = new Intl.DateTimeFormat('ko-KR', {
-    timeZone, year: 'numeric', month: 'numeric', day: 'numeric',
-    ...(intraday ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}),
-  });
   const first = date.format(new Date(candles[0].date));
   const last = date.format(new Date(candles.at(-1).date));
   const window = byId('chart-window');
@@ -674,6 +686,47 @@ function moveChart(visible, end) {
   drawChart();
 }
 
+function drawExtreme(field, point, x, y, right, edge, dateLabel) {
+  const high = field === 'high';
+  const id = 'chart-' + field;
+  const label = byId(id);
+  const description = byId(id + '-description');
+  label.hidden = !point;
+  if (!point) {
+    description.textContent = '';
+    return;
+  }
+  const px = x(point.index);
+  const py = y(point[field]);
+  const compact = right < 420;
+  label.classList.toggle('compact', compact);
+  const labelTop = high ? edge - (compact ? 44 : 26) : edge + 3;
+  const color = high ? colors.down : colors.blue;
+  drawLine(px, py, px, high ? edge - 2 : labelTop, color, [2, 2]);
+  ctx.beginPath();
+  ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = colors.surface;
+  ctx.stroke();
+
+  const won = stockDisplayCurrency(stockCurrency(state.stock)) === 'KRW';
+  const money = value => won ? priceText(value) + '원' : '$' + priceText(value);
+  const sign = point.amount === 0 ? '' : high ? '−' : '+';
+  const price = (high ? '고점 ' : '저점 ') + money(point[field]);
+  const change = `${sign}${money(Math.abs(point.amount))} (${sign}${Math.abs(point.percent).toFixed(2)}%)`;
+  const detail = `${dateLabel} ${price}, 화면의 마지막 봉 종가까지 ${change}`;
+  if (description.textContent !== detail) {
+    byId(id + '-date').textContent = dateLabel;
+    byId(id + '-price').textContent = price;
+    byId(high ? 'chart-high-drop' : 'chart-low-gain').textContent = change;
+    description.textContent = detail;
+  }
+  label.style.top = labelTop + 'px';
+  label.style.setProperty('--extreme-x', px + 'px');
+  label.style.setProperty('--plot-width', right + 'px');
+}
+
 function drawChart() {
   if (!state.candles.length || !ctx) return;
   const drawing = prepareCanvas(canvas);
@@ -688,6 +741,10 @@ function drawChart() {
   const intraday = state.interval === '5m' || state.interval === '30m';
   const timeZone = koreanMarket ? 'Asia/Seoul' : 'America/New_York';
   const span = Date.parse(last.date) - Date.parse(candles[0].date);
+  const fullDate = new Intl.DateTimeFormat('ko-KR', {
+    timeZone, year: 'numeric', month: 'numeric', day: 'numeric',
+    ...(intraday ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}),
+  });
   const multiYear = span > 366 * 86_400_000;
   const sessionDate = new Intl.DateTimeFormat('ko-KR', intraday && span < 2 * 86_400_000
     ? { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
@@ -698,14 +755,18 @@ function drawChart() {
   });
   const left = 17;
   const right = width - (stockDisplayCurrency(stockCurrency(state.stock)) === 'KRW' ? 74 : 63);
-  const top = width < 420 ? 56 : 46;
+  const drop = dropFromVisibleHigh(candles);
+  const labelSpace = right < 420 ? 44 : 26;
+  const top = (width < 420 ? 56 : 46) + (drop ? labelSpace : 0);
   const bottom = height - 28;
   const priceBottom = state.volume ? bottom - 79 : bottom - 10;
+  const gain = gainFromVisibleLow(candles);
+  const plotBottom = priceBottom - (gain ? labelSpace : 0);
   const step = Math.min(28, (right - left - 9) / candles.length);
   const candleWidth = Math.max(0.4, Math.min(11, step * 0.64));
   const firstX = right - step * candles.length - 5;
   chartGeometry = { step, firstX, visible };
-  renderChartNavigation(visible, candles, timeZone, intraday);
+  renderChartNavigation(visible, candles, fullDate);
   const x = (index) => firstX + step * (index + 0.5);
   const averages = state.indicators.sma ? smaControls.filter(({ button }) => button.getAttribute('aria-pressed') === 'true')
     .map(({ period }) => ({ color: colors[`sma-${period}`], values: candles.map(({ indicators }) => indicators?.sma?.[period]) })) : [];
@@ -715,7 +776,7 @@ function drawChart() {
   const low = Math.min(...candles.map(({ low }) => low), ...bandPrices, ...averagePrices);
   const high = Math.max(...candles.map(({ high }) => high), ...bandPrices, ...averagePrices);
   const pad = Math.max((high - low) * 0.10, Math.abs(high) * 0.002, koreanMarket ? 1 : 0.01);
-  const y = (price) => top + (high + pad - price) / (high - low + pad * 2) * (priceBottom - top);
+  const y = (price) => top + (high + pad - price) / (high - low + pad * 2) * (plotBottom - top);
   const volumeMax = Math.max(1, ...candles.map((candle) => candle.volume));
   const axisColor = colors.muted;
   const gridColor = colors['chart-grid'];
@@ -772,6 +833,8 @@ function drawChart() {
   ctx.fillRect(right, y(last.close) - 10, width - right, 20);
   ctx.fillStyle = '#fff';
   ctx.fillText(priceText(last.close), right + 8, y(last.close));
+  drawExtreme('high', drop, x, y, right, top, drop && fullDate.format(new Date(candles[drop.index].date)));
+  drawExtreme('low', gain, x, y, right, plotBottom, gain && fullDate.format(new Date(candles[gain.index].date)));
 
   let hoverIndex = null;
   if (state.point && state.point.x >= firstX && state.point.x < right &&
@@ -814,6 +877,7 @@ for (const id of ['forecast-date', 'forecast-gru', 'forecast-next-model']) {
 byId('forecast-form').addEventListener('submit', submitForecast);
 byId('forecast-candle-date').addEventListener('change', showForecastCandle);
 startStockSearch(getJson, (found) => {
+  openLinkedStock = false;
   const stock = state.symbols.find((candidate) => stockKey(candidate) === stockKey(found)) ?? { price: null, change: null, ...found };
   history.replaceState(null, '', `${stockChartPath(stock)}${location.hash}`);
   forecast.followsChart = true;

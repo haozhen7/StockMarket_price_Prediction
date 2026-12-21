@@ -261,6 +261,17 @@ kbd { width: 23px; height: 23px; flex: none; text-align: center; line-height: 21
 #chart { width: 100%; height: 100%; display: block; position: absolute; inset: 0; touch-action: pan-y; cursor: crosshair; }
 #chart:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 #chart.is-panning { cursor: grabbing; }
+.chart-extreme {
+  position: absolute; left: 0; pointer-events: none; display: flex; align-items: center;
+  gap: 7px; white-space: nowrap; font-size: .78rem; font-variant-numeric: tabular-nums;
+  padding: 4px 8px; line-height: 16px; border-radius: 6px; background: var(--soft-blue); color: var(--control-text);
+  transform: translateX(clamp(6px, calc(var(--extreme-x) - 50%), calc(var(--plot-width) - 100%)));
+}
+#chart-low-gain { color: var(--up); }
+#chart-high-drop { color: var(--down); }
+.chart-extreme > span:first-child { color: var(--subtle); }
+.chart-extreme.compact { display: grid; grid-template-columns: auto auto; font-size: .72rem; gap: 2px 5px; padding-inline: 5px; }
+.chart-extreme.compact > span:first-child { grid-column: 1 / -1; text-align: center; }
 .ohlc { position: absolute; z-index: 1; pointer-events: none; top: 13px; left: 17px; right: 12px; display: flex; gap: 5px 11px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ohlc b { color: var(--navy); margin-left: 4px; font-weight: 700; }
 .chart-footer { color: var(--muted); font-size: .8rem; }

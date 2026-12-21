@@ -88,7 +88,17 @@
         <p class="visually-hidden" id="chart-navigation-help">차트를 좌우로 드래그하거나 방향키로 이동할 수 있습니다. Ctrl 또는 Command를 누르고 스크롤하면 확대·축소합니다.</p>
         <div class="chart-region" id="chart-region">
           <div class="ohlc" id="ohlc" aria-label="선택한 봉의 가격"></div>
-          <canvas id="chart" role="img" aria-label="캔들과 거래량 차트" aria-describedby="chart-navigation-help" tabindex="0" title="드래그로 이동 · Ctrl/⌘ + 스크롤로 확대·축소" hidden></canvas>
+          <canvas id="chart" role="img" aria-label="캔들과 거래량 차트" aria-describedby="chart-navigation-help chart-high-description chart-low-description" tabindex="0" title="드래그로 이동 · Ctrl/⌘ + 스크롤로 확대·축소" hidden></canvas>
+          <div class="chart-extreme" id="chart-high" hidden aria-hidden="true">
+            <span id="chart-high-date"></span>
+            <span id="chart-high-price"></span><strong id="chart-high-drop"></strong>
+          </div>
+          <span class="visually-hidden" id="chart-high-description"></span>
+          <div class="chart-extreme" id="chart-low" hidden aria-hidden="true">
+            <span id="chart-low-date"></span>
+            <span id="chart-low-price"></span><strong id="chart-low-gain"></strong>
+          </div>
+          <span class="visually-hidden" id="chart-low-description"></span>
           <div class="empty-chart" id="empty-chart" role="status"><strong id="chart-status">로딩 중</strong><p id="chart-message">종목 정보를 불러오고 있습니다.</p></div>
         </div>
         <div class="bands-legend" id="bands-values" aria-label="선택한 봉의 볼린저 밴드 값" hidden></div>
